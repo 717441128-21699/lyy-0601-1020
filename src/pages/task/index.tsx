@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Button, Image } from '@tarojs/components';
-import Taro, { usePullDownRefresh } from '@tarojs/taro';
+import Taro, { usePullDownRefresh, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getTasks, getTaskTypes } from '@/data/task';
+import { getTasks, getTaskTypes, refreshTasks } from '@/data/task';
 import { getStatusText, getStatusColor, getPriorityText, getPriorityColor } from '@/utils';
 import { Task } from '@/types/task';
 import EmptyState from '@/components/EmptyState';
@@ -11,12 +11,19 @@ import classnames from 'classnames';
 const TaskPage: React.FC = () => {
   const [activeType, setActiveType] = useState('all');
   const [activeStatus, setActiveStatus] = useState('all');
-  const [tasks] = useState<Task[]>(getTasks());
+  const [tasks, setTasks] = useState<Task[]>(getTasks());
+
+  useDidShow(() => {
+    refreshTasks();
+    setTasks(getTasks());
+  });
 
   usePullDownRefresh(() => {
+    refreshTasks();
+    setTasks(getTasks());
     setTimeout(() => {
       Taro.stopPullDownRefresh();
-    }, 1000);
+    }, 800);
   });
 
   const taskTypes = [

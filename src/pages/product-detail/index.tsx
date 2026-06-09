@@ -53,11 +53,11 @@ const ProductDetailPage: React.FC = () => {
                 <Text
                   className={styles.tag}
                   style={{
-                    backgroundColor: getStockStatusColor(product.stockStatus) + '20',
-                    color: getStockStatusColor(product.stockStatus)
+                    backgroundColor: getStockStatusColor(product.status) + '20',
+                    color: getStockStatusColor(product.status)
                   }}
                 >
-                  {getStockStatusText(product.stockStatus)}
+                  {getStockStatusText(product.status)}
                 </Text>
               </View>
             </View>
@@ -71,7 +71,7 @@ const ProductDetailPage: React.FC = () => {
             <Text className={styles.infoLabel}>当前库存</Text>
             <Text
               className={styles.infoValue}
-              style={{ color: getStockStatusColor(product.stockStatus) }}
+              style={{ color: getStockStatusColor(product.status) }}
             >
               {product.stock}
             </Text>
@@ -86,16 +86,16 @@ const ProductDetailPage: React.FC = () => {
           </View>
           <View className={styles.infoItem}>
             <Text className={styles.infoLabel}>安全库存</Text>
-            <Text className={styles.infoValue}>{product.safeStock}</Text>
+            <Text className={styles.infoValue}>{product.minStock}</Text>
           </View>
         </View>
 
         {/* 补货建议 */}
-        {restock && restock.urgent && (
-          <View className={styles.restockTip}>
-            <View className={styles.restockIcon}>!</View>
+        {restock && (
+          <View className={styles.restockTip} style={{ opacity: restock.urgent ? 1 : 0.8 }}>
+            <View className={styles.restockIcon}>{restock.urgent ? '!' : 'ℹ'}</View>
             <View className={styles.restockContent}>
-              <Text className={styles.restockTitle}>智能补货建议</Text>
+              <Text className={styles.restockTitle}>{restock.urgent ? '紧急补货建议' : '补货建议'}</Text>
               <Text className={styles.restockDesc}>
                 建议补货 {restock.suggestedQuantity} 件，预计可售 {restock.daysLeft} 天
               </Text>
@@ -132,8 +132,8 @@ const ProductDetailPage: React.FC = () => {
             {priceRecords.map(record => (
               <View key={record.id} className={styles.priceRecordItem}>
                 <View className={styles.priceRecordInfo}>
-                  <Text className={styles.priceRecordDate}>{record.date}</Text>
-                  <Text className={styles.priceRecordNote}>{record.note}</Text>
+                  <Text className={styles.priceRecordDate}>{record.time}</Text>
+                  <Text className={styles.priceRecordNote}>{record.reason}</Text>
                 </View>
                 <View className={styles.priceRecordPrice}>
                   <Text className={styles.oldPrice}>¥{formatMoney(record.oldPrice)}</Text>

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, Input, Textarea, Image, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getTransferRecords } from '@/data/product';
+import { getTransferRecords, createTransferRecord, refreshTransferRecords } from '@/data/product';
 import { getProducts } from '@/data/product';
 import { TransferRecord } from '@/types/product';
 import { getStatusText, getStatusColor } from '@/utils';
@@ -17,8 +17,12 @@ const TransferPage: React.FC = () => {
     { ...getProducts()[1], quantity: 3 }
   ]);
   const [remark, setRemark] = useState('');
+  const [transferList, setTransferList] = useState<TransferRecord[]>(getTransferRecords());
 
-  const transferList = getTransferRecords();
+  useDidShow(() => {
+    refreshTransferRecords();
+    setTransferList(getTransferRecords());
+  });
 
   const stores = [
     { id: '1', name: '中心店' },
@@ -84,6 +88,23 @@ const TransferPage: React.FC = () => {
       products,
       remark
     });
+
+    const newTransfer = createTransferRecord({
+      transferType,
+      targetStore,
+      products: products.map(p => ({
+        id: p.id,
+        name: p.name,
+        quantity: p.quantity,
+        image: p.image
+      })),
+      remark
+    });
+
+    console.log('[Transfer] 新调拨申请已创建:', newTransfer.id);
+
+    refreshTransferRecords();
+    setTransferList(getTransferRecords());
 
     Taro.showModal({
       title: '提交成功',

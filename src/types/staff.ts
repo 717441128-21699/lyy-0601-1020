@@ -10,6 +10,8 @@ export interface Staff {
   workDate: string;
   checkInTime?: string;
   checkOutTime?: string;
+  joinDate: string;
+  store: string;
 }
 
 export interface AttendanceRecord {
@@ -37,6 +39,13 @@ export interface ShiftChange {
   approveTime?: string;
 }
 
+export interface StaffTask {
+  taskId: string;
+  taskName: string;
+  completeDate: string;
+  status: 'completed' | 'overdue';
+}
+
 export interface StaffTaskStats {
   staffId: string;
   staffName: string;
@@ -44,4 +53,6 @@ export interface StaffTaskStats {
   completedTasks: number;
   pendingTasks: number;
   completionRate: number;
+  onTimeRate: number;
+  recentTasks: StaffTask[];
 }

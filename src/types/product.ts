@@ -16,6 +16,7 @@ export interface Product {
   location: string;
   image: string;
   status: 'normal' | 'low_stock' | 'out_of_stock' | 'abnormal';
+  dailySales: number;
 }
 
 export interface PriceRecord {
@@ -40,6 +41,8 @@ export interface RestockSuggestion {
   supplier: string;
   estimatedTime: string;
   priority: 'high' | 'medium' | 'low';
+  urgent: boolean;
+  daysLeft: number;
 }
 
 export interface AbnormalReport {

@@ -4,6 +4,7 @@ import Taro, { useRouter } from '@tarojs/taro';
 import styles from './index.module.scss';
 import { getStaffById, getAttendanceRecords, getStaffTaskStats } from '@/data/staff';
 import { getStatusText, getStatusColor } from '@/utils';
+import { StaffTaskStats } from '@/types/staff';
 
 const StaffDetailPage: React.FC = () => {
   const router = useRouter();
@@ -13,7 +14,7 @@ const StaffDetailPage: React.FC = () => {
 
   const staff = getStaffById(staffId);
   const attendanceRecords = getAttendanceRecords(staffId);
-  const taskStats = getStaffTaskStats(staffId);
+  const taskStats = getStaffTaskStats(staffId) as StaffTaskStats | undefined;
 
   if (!staff) {
     return (
@@ -41,6 +42,31 @@ const StaffDetailPage: React.FC = () => {
     { key: 'task', name: '任务记录' }
   ];
 
+  const getTodaySchedule = () => {
+    if (staff.checkInTime && staff.checkOutTime) {
+      return `${staff.checkInTime} - ${staff.checkOutTime}`;
+    }
+    if (staff.status === 'leave') return '今日请假';
+    if (staff.status === 'absent') return '今日缺勤';
+    if (staff.status === 'off_duty') return '今日休息';
+    return '待排班';
+  };
+
+  const getTodayAttendance = () => {
+    const todayRecord = attendanceRecords.find(r => r.date === '2026-06-10');
+    if (todayRecord) {
+      return `${todayRecord.checkIn || '--:--'} / ${todayRecord.checkOut || '--:--'}`;
+    }
+    return staff.status === 'on_duty' ? `${staff.checkInTime || '--:--'} / ${staff.checkOutTime || '--:--'}` : '无';
+  };
+
+  const getMonthlyAttendance = () => {
+    const normalDays = attendanceRecords.filter(r => r.status === 'normal').length;
+    const lateDays = attendanceRecords.filter(r => r.status === 'late').length;
+    const earlyDays = attendanceRecords.filter(r => r.status === 'early_leave').length;
+    return `出勤${normalDays}天 迟到${lateDays}次 早退${earlyDays}次`;
+  };
+
   return (
     <View className={styles.pageContainer}>
       {/* 员工头部信息 */}
@@ -53,9 +79,15 @@ const StaffDetailPage: React.FC = () => {
           />
           <View className={styles.staffInfo}>
             <Text className={styles.staffName}>{staff.name}</Text>
-            <Text className={styles.staffRole}>{staff.role} · {staff.department}</Text>
-            <Text className={styles.staffStatus}>
-              {staff.isOnDuty ? '在岗' : '休息'}
+            <Text className={styles.staffRole}>{staff.position} · {staff.department}</Text>
+            <Text
+              className={styles.staffStatus}
+              style={{
+                backgroundColor: getStatusColor(staff.status) + '20',
+                color: getStatusColor(staff.status)
+              }}
+            >
+              {getStatusText(staff.status)}
             </Text>
           </View>
         </View>
@@ -121,7 +153,11 @@ const StaffDetailPage: React.FC = () => {
           <View className={styles.infoList}>
             <View className={styles.infoItem}>
               <Text className={styles.infoLabel}>工号</Text>
-              <Text className={styles.infoValue}>{staff.employeeId}</Text>
+              <Text className={styles.infoValue}>{staff.employeeNo}</Text>
+            </View>
+            <View className={styles.infoItem}>
+              <Text className={styles.infoLabel}>岗位</Text>
+              <Text className={styles.infoValue}>{staff.position}</Text>
             </View>
             <View className={styles.infoItem}>
               <Text className={styles.infoLabel}>手机号</Text>
@@ -137,13 +173,15 @@ const StaffDetailPage: React.FC = () => {
             </View>
             <View className={styles.infoItem}>
               <Text className={styles.infoLabel}>今日排班</Text>
-              <Text className={styles.infoValue}>{staff.todaySchedule}</Text>
+              <Text className={styles.infoValue}>{getTodaySchedule()}</Text>
+            </View>
+            <View className={styles.infoItem}>
+              <Text className={styles.infoLabel}>今日考勤</Text>
+              <Text className={styles.infoValue}>{getTodayAttendance()}</Text>
             </View>
             <View className={styles.infoItem}>
               <Text className={styles.infoLabel}>本月考勤</Text>
-              <Text className={styles.infoValue}>
-                出勤 {attendanceRecords?.filter(a => a.status === 'normal').length || 0} 天
-              </Text>
+              <Text className={styles.infoValue}>{getMonthlyAttendance()}</Text>
             </View>
           </View>
         )}
@@ -151,7 +189,7 @@ const StaffDetailPage: React.FC = () => {
         {/* 考勤记录 */}
         {activeTab === 'attendance' && (
           <View>
-            {!attendanceRecords || attendanceRecords.length === 0 ? (
+            {attendanceRecords.length === 0 ? (
               <View className={styles.emptyState}>暂无考勤记录</View>
             ) : (
               attendanceRecords.map(record => (
@@ -165,10 +203,10 @@ const StaffDetailPage: React.FC = () => {
                   <View className={styles.attendanceInfo}>
                     <View className={styles.attendanceTimes}>
                       <Text className={styles.timeItem}>
-                        上班: <Text className={styles.timeValue}>{record.checkIn}</Text>
+                        上班: <Text className={styles.timeValue}>{record.checkIn || '--:--'}</Text>
                       </Text>
                       <Text className={styles.timeItem}>
-                        下班: <Text className={styles.timeValue}>{record.checkOut}</Text>
+                        下班: <Text className={styles.timeValue}>{record.checkOut || '--:--'}</Text>
                       </Text>
                     </View>
                     <View>

@@ -1,4 +1,60 @@
+import Taro from '@tarojs/taro';
 import { Product, PriceRecord, RestockSuggestion, TransferRecord } from '../types/product';
+
+const STORAGE_KEY_TRANSFERS = 'retail_transfers';
+
+const loadTransferRecordsFromStorage = (): TransferRecord[] => {
+  try {
+    const stored = Taro.getStorageSync(STORAGE_KEY_TRANSFERS);
+    if (stored && Array.isArray(stored) && stored.length > 0) {
+      return stored;
+    }
+  } catch (e) {
+    console.log('[Transfer] 读取缓存失败，使用默认数据');
+  }
+  return [...mockTransferRecords];
+};
+
+const saveTransferRecordsToStorage = (records: TransferRecord[]) => {
+  try {
+    Taro.setStorageSync(STORAGE_KEY_TRANSFERS, records);
+  } catch (e) {
+    console.log('[Transfer] 保存缓存失败');
+  }
+};
+
+export interface CreateTransferParams {
+  transferType: 'in' | 'out';
+  targetStore: string;
+  products: Array<{ id: string; name: string; quantity: number; image: string }>;
+  remark: string;
+}
+
+let transferRecordsData = loadTransferRecordsFromStorage();
+
+export const refreshTransferRecords = () => {
+  transferRecordsData = loadTransferRecordsFromStorage();
+};
+
+export const createTransferRecord = (params: CreateTransferParams, applicant: string = '店长'): TransferRecord => {
+  const now = new Date().toLocaleString('zh-CN');
+  const newRecords: TransferRecord[] = params.products.map((product, idx) => ({
+    id: `T${Date.now()}${idx}`,
+    type: 'apply',
+    fromStore: params.transferType === 'out' ? '中心店' : params.targetStore,
+    toStore: params.transferType === 'in' ? '中心店' : params.targetStore,
+    productName: product.name,
+    quantity: product.quantity,
+    applicant,
+    applyTime: now,
+    status: 'pending',
+    remark: params.remark
+  }));
+
+  transferRecordsData = [...newRecords, ...transferRecordsData];
+  saveTransferRecordsToStorage(transferRecordsData);
+  return newRecords[0];
+};
 
 export const mockProducts: Product[] = [
   {
@@ -18,7 +74,8 @@ export const mockProducts: Product[] = [
     shelf: 'A-01',
     location: '饮料区第一层',
     image: 'https://picsum.photos/id/292/200/200',
-    status: 'low_stock'
+    status: 'low_stock',
+    dailySales: 8
   },
   {
     id: '2',
@@ -37,7 +94,8 @@ export const mockProducts: Product[] = [
     shelf: 'B-03',
     location: '方便食品区',
     image: 'https://picsum.photos/id/312/200/200',
-    status: 'low_stock'
+    status: 'low_stock',
+    dailySales: 5
   },
   {
     id: '3',
@@ -56,7 +114,8 @@ export const mockProducts: Product[] = [
     shelf: 'C-02',
     location: '零食区',
     image: 'https://picsum.photos/id/401/200/200',
-    status: 'out_of_stock'
+    status: 'out_of_stock',
+    dailySales: 6
   },
   {
     id: '4',
@@ -75,7 +134,8 @@ export const mockProducts: Product[] = [
     shelf: 'A-02',
     location: '饮料区第一层',
     image: 'https://picsum.photos/id/431/200/200',
-    status: 'normal'
+    status: 'normal',
+    dailySales: 12
   },
   {
     id: '5',
@@ -94,7 +154,8 @@ export const mockProducts: Product[] = [
     shelf: 'A-03',
     location: '饮料区第二层',
     image: 'https://picsum.photos/id/570/200/200',
-    status: 'normal'
+    status: 'normal',
+    dailySales: 10
   },
   {
     id: '6',
@@ -113,7 +174,8 @@ export const mockProducts: Product[] = [
     shelf: 'C-01',
     location: '零食区',
     image: 'https://picsum.photos/id/580/200/200',
-    status: 'normal'
+    status: 'normal',
+    dailySales: 3
   },
   {
     id: '7',
@@ -132,7 +194,8 @@ export const mockProducts: Product[] = [
     shelf: 'A-04',
     location: '饮料区第二层',
     image: 'https://picsum.photos/id/625/200/200',
-    status: 'low_stock'
+    status: 'low_stock',
+    dailySales: 7
   },
   {
     id: '8',
@@ -151,7 +214,8 @@ export const mockProducts: Product[] = [
     shelf: 'C-03',
     location: '零食区',
     image: 'https://picsum.photos/id/835/200/200',
-    status: 'normal'
+    status: 'normal',
+    dailySales: 4
   },
   {
     id: '9',
@@ -170,7 +234,8 @@ export const mockProducts: Product[] = [
     shelf: 'A-05',
     location: '饮料区第三层',
     image: 'https://picsum.photos/id/1080/200/200',
-    status: 'out_of_stock'
+    status: 'out_of_stock',
+    dailySales: 10
   },
   {
     id: '10',
@@ -189,7 +254,8 @@ export const mockProducts: Product[] = [
     shelf: 'C-04',
     location: '零食区',
     image: 'https://picsum.photos/id/326/200/200',
-    status: 'normal'
+    status: 'normal',
+    dailySales: 5
   }
 ];
 
@@ -206,6 +272,36 @@ export const mockPriceRecords: PriceRecord[] = [
   },
   {
     id: '2',
+    productId: '1',
+    oldPrice: 1.50,
+    newPrice: 1.80,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-03-15 09:00:00',
+    reason: '原材料成本上涨'
+  },
+  {
+    id: '3',
+    productId: '2',
+    oldPrice: 5.00,
+    newPrice: 5.50,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-06-01 14:00:00',
+    reason: '包装升级'
+  },
+  {
+    id: '4',
+    productId: '2',
+    oldPrice: 4.80,
+    newPrice: 5.00,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-02-20 10:30:00',
+    reason: '面粉价格上涨'
+  },
+  {
+    id: '5',
     productId: '3',
     oldPrice: 9.90,
     newPrice: 8.90,
@@ -215,7 +311,17 @@ export const mockPriceRecords: PriceRecord[] = [
     reason: '促销活动'
   },
   {
-    id: '3',
+    id: '6',
+    productId: '3',
+    oldPrice: 8.50,
+    newPrice: 9.90,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-04-10 09:00:00',
+    reason: '新品上市定价调整'
+  },
+  {
+    id: '7',
     productId: '4',
     oldPrice: 3.50,
     newPrice: 3.00,
@@ -225,7 +331,37 @@ export const mockPriceRecords: PriceRecord[] = [
     reason: '夏日特惠活动'
   },
   {
-    id: '4',
+    id: '8',
+    productId: '4',
+    oldPrice: 3.20,
+    newPrice: 3.50,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-01-15 11:00:00',
+    reason: '年度例行调价'
+  },
+  {
+    id: '9',
+    productId: '5',
+    oldPrice: 3.20,
+    newPrice: 3.50,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-05-20 10:00:00',
+    reason: '奶源成本上升'
+  },
+  {
+    id: '10',
+    productId: '5',
+    oldPrice: 3.00,
+    newPrice: 3.20,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-03-01 09:30:00',
+    reason: '包装规格调整'
+  },
+  {
+    id: '11',
     productId: '6',
     oldPrice: 11.90,
     newPrice: 12.90,
@@ -233,6 +369,96 @@ export const mockPriceRecords: PriceRecord[] = [
     operator: '张三',
     time: '2026-05-28 16:45:00',
     reason: '成本上涨'
+  },
+  {
+    id: '12',
+    productId: '6',
+    oldPrice: 10.90,
+    newPrice: 11.90,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-02-10 14:00:00',
+    reason: '配方升级'
+  },
+  {
+    id: '13',
+    productId: '7',
+    oldPrice: 3.20,
+    newPrice: 3.50,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-06-03 09:00:00',
+    reason: '茶原料价格上涨'
+  },
+  {
+    id: '14',
+    productId: '7',
+    oldPrice: 3.00,
+    newPrice: 3.20,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-04-15 10:30:00',
+    reason: '运输成本增加'
+  },
+  {
+    id: '15',
+    productId: '8',
+    oldPrice: 14.90,
+    newPrice: 15.90,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-05-15 11:00:00',
+    reason: '可可豆价格上涨'
+  },
+  {
+    id: '16',
+    productId: '8',
+    oldPrice: 13.90,
+    newPrice: 14.90,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-01-20 09:00:00',
+    reason: '新包装上市'
+  },
+  {
+    id: '17',
+    productId: '9',
+    oldPrice: 3.50,
+    newPrice: 3.80,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-06-06 14:00:00',
+    reason: '原奶收购价上调'
+  },
+  {
+    id: '18',
+    productId: '9',
+    oldPrice: 3.20,
+    newPrice: 3.50,
+    type: 'increase',
+    operator: '李四',
+    time: '2026-03-10 10:00:00',
+    reason: '包装材料涨价'
+  },
+  {
+    id: '19',
+    productId: '10',
+    oldPrice: 5.50,
+    newPrice: 5.90,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-05-25 09:30:00',
+    reason: '马铃薯价格上涨'
+  },
+  {
+    id: '20',
+    productId: '10',
+    oldPrice: 4.90,
+    newPrice: 5.50,
+    type: 'increase',
+    operator: '张三',
+    time: '2026-02-28 15:00:00',
+    reason: '季度调价'
   }
 ];
 
@@ -247,7 +473,9 @@ export const mockRestockSuggestions: RestockSuggestion[] = [
     avgSales: 8,
     supplier: '农夫山泉经销商',
     estimatedTime: '2026-06-11',
-    priority: 'high'
+    priority: 'high',
+    urgent: true,
+    daysLeft: 0
   },
   {
     id: '2',
@@ -259,7 +487,9 @@ export const mockRestockSuggestions: RestockSuggestion[] = [
     avgSales: 5,
     supplier: '康师傅经销商',
     estimatedTime: '2026-06-11',
-    priority: 'high'
+    priority: 'high',
+    urgent: true,
+    daysLeft: 0
   },
   {
     id: '3',
@@ -271,31 +501,37 @@ export const mockRestockSuggestions: RestockSuggestion[] = [
     avgSales: 6,
     supplier: '百事食品经销商',
     estimatedTime: '2026-06-12',
-    priority: 'high'
+    priority: 'high',
+    urgent: true,
+    daysLeft: 0
   },
   {
     id: '4',
-    productId: '7',
-    productName: '统一冰红茶500ml',
-    sku: 'SKU007',
-    currentStock: 3,
-    suggestedQuantity: 57,
-    avgSales: 7,
-    supplier: '统一企业经销商',
-    estimatedTime: '2026-06-11',
-    priority: 'high'
+    productId: '4',
+    productName: '可口可乐330ml',
+    sku: 'SKU004',
+    currentStock: 35,
+    suggestedQuantity: 45,
+    avgSales: 12,
+    supplier: '可口可乐经销商',
+    estimatedTime: '2026-06-15',
+    priority: 'medium',
+    urgent: false,
+    daysLeft: 3
   },
   {
     id: '5',
-    productId: '9',
-    productName: '蒙牛纯牛奶250ml',
-    sku: 'SKU009',
-    currentStock: 0,
-    suggestedQuantity: 80,
+    productId: '5',
+    productName: '旺仔牛奶125ml',
+    sku: 'SKU005',
+    currentStock: 42,
+    suggestedQuantity: 58,
     avgSales: 10,
-    supplier: '蒙牛乳业经销商',
-    estimatedTime: '2026-06-12',
-    priority: 'high'
+    supplier: '旺旺经销商',
+    estimatedTime: '2026-06-16',
+    priority: 'medium',
+    urgent: false,
+    daysLeft: 4
   },
   {
     id: '6',
@@ -307,7 +543,65 @@ export const mockRestockSuggestions: RestockSuggestion[] = [
     avgSales: 3,
     supplier: '亿滋食品经销商',
     estimatedTime: '2026-06-13',
-    priority: 'medium'
+    priority: 'medium',
+    urgent: false,
+    daysLeft: 2
+  },
+  {
+    id: '7',
+    productId: '7',
+    productName: '统一冰红茶500ml',
+    sku: 'SKU007',
+    currentStock: 3,
+    suggestedQuantity: 57,
+    avgSales: 7,
+    supplier: '统一企业经销商',
+    estimatedTime: '2026-06-11',
+    priority: 'high',
+    urgent: true,
+    daysLeft: 0
+  },
+  {
+    id: '8',
+    productId: '8',
+    productName: '德芙巧克力',
+    sku: 'SKU008',
+    currentStock: 25,
+    suggestedQuantity: 15,
+    avgSales: 4,
+    supplier: '玛氏经销商',
+    estimatedTime: '2026-06-20',
+    priority: 'low',
+    urgent: false,
+    daysLeft: 6
+  },
+  {
+    id: '9',
+    productId: '9',
+    productName: '蒙牛纯牛奶250ml',
+    sku: 'SKU009',
+    currentStock: 0,
+    suggestedQuantity: 80,
+    avgSales: 10,
+    supplier: '蒙牛乳业经销商',
+    estimatedTime: '2026-06-12',
+    priority: 'high',
+    urgent: true,
+    daysLeft: 0
+  },
+  {
+    id: '10',
+    productId: '10',
+    productName: '盼盼薯片番茄味',
+    sku: 'SKU010',
+    currentStock: 18,
+    suggestedQuantity: 32,
+    avgSales: 5,
+    supplier: '盼盼食品经销商',
+    estimatedTime: '2026-06-18',
+    priority: 'low',
+    urgent: false,
+    daysLeft: 5
   }
 ];
 
@@ -377,4 +671,4 @@ export const getRestockSuggestions = (productId?: string): RestockSuggestion[] |
   }
   return mockRestockSuggestions;
 };
-export const getTransferRecords = (): TransferRecord[] => mockTransferRecords;
+export const getTransferRecords = (): TransferRecord[] => transferRecordsData;

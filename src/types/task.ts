@@ -4,6 +4,16 @@ export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'rejected';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 
+export interface TaskOperationLog {
+  id: string;
+  action: string;
+  time: string;
+  operatorName: string;
+  operatorAvatar?: string;
+  status?: string;
+  remark?: string;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -22,6 +32,7 @@ export interface Task {
   images?: string[];
   remark?: string;
   checklist?: TaskCheckItem[];
+  operationLogs?: TaskOperationLog[];
 }
 
 export interface TaskCheckItem {

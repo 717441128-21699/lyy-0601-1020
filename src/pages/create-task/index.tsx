@@ -3,7 +3,7 @@ import { View, Text, Input, Textarea, Image } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import styles from './index.module.scss';
 import { getStaffList } from '@/data/staff';
-import { getTaskTypes } from '@/data/task';
+import { getTaskTypes, createTask } from '@/data/task';
 import classnames from 'classnames';
 
 const CreateTaskPage: React.FC = () => {
@@ -120,6 +120,8 @@ const CreateTaskPage: React.FC = () => {
       return;
     }
 
+    const assigneeStaff = staffList.find(s => s.id === assignee);
+
     console.log('[CreateTask] 提交任务:', {
       taskType,
       taskName,
@@ -130,6 +132,20 @@ const CreateTaskPage: React.FC = () => {
       checklist,
       photos
     });
+
+    const newTask = createTask({
+      title: taskName,
+      type: taskType,
+      description: description || taskName,
+      priority: priority,
+      deadline: `${deadline} 23:59:59`,
+      assigneeId: assignee,
+      assignee: assigneeStaff?.name || '',
+      checklist: checklist.map(c => ({ id: c.id, content: c.content, checked: false })),
+      images: photos
+    });
+
+    console.log('[CreateTask] 新任务已创建:', newTask.id);
 
     Taro.showModal({
       title: '创建成功',

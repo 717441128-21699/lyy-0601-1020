@@ -1,22 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import Taro, { useRouter } from '@tarojs/taro';
+import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getTaskById, getTaskTypes } from '@/data/task';
+import { getTaskById, getTaskTypes, updateTaskStatus, updateTaskChecklist, addTaskOperationLog } from '@/data/task';
 import { getStaffById } from '@/data/staff';
 import { getStatusText, getStatusColor, getPriorityText, getPriorityColor } from '@/utils';
 import classnames from 'classnames';
+import { TaskOperationLog } from '@/types/task';
 
 const TaskDetailPage: React.FC = () => {
   const router = useRouter();
   const taskId = router.params.id || '1';
 
-  const task = getTaskById(taskId);
+  const [task, setTask] = useState(getTaskById(taskId));
   const taskTypes = getTaskTypes();
   const assignee = task?.assigneeId ? getStaffById(task.assigneeId) : null;
 
   const [checklist, setChecklist] = useState(task?.checklist || []);
   const [currentStatus, setCurrentStatus] = useState(task?.status || 'pending');
+  const [operationLogs, setOperationLogs] = useState<TaskOperationLog[]>(task?.operationLogs || []);
+  const [images, setImages] = useState<string[]>(task?.images || []);
+
+  useDidShow(() => {
+    const freshTask = getTaskById(taskId);
+    if (freshTask) {
+      setTask(freshTask);
+      setChecklist(freshTask.checklist || []);
+      setCurrentStatus(freshTask.status);
+      setOperationLogs(freshTask.operationLogs || []);
+      setImages(freshTask.images || []);
+    }
+  });
 
   if (!task) {
     return (
@@ -36,11 +50,23 @@ const TaskDetailPage: React.FC = () => {
       return;
     }
 
-    setChecklist(prev => {
-      const newList = [...prev];
-      newList[index] = { ...newList[index], checked: !newList[index].checked };
-      return newList;
-    });
+    const newChecklist = [...checklist];
+    newChecklist[index] = { ...newChecklist[index], checked: !newChecklist[index].checked };
+    setChecklist(newChecklist);
+    
+    updateTaskChecklist(taskId, newChecklist);
+    
+    const newLog: TaskOperationLog = {
+      id: Date.now().toString(),
+      action: newChecklist[index].checked ? '完成检查项' : '取消检查项',
+      time: new Date().toLocaleString('zh-CN'),
+      operatorName: '当前用户',
+      operatorAvatar: 'https://picsum.photos/id/64/100/100',
+      status: currentStatus,
+      remark: newChecklist[index].content
+    };
+    addTaskOperationLog(taskId, newLog);
+    setOperationLogs(prev => [newLog, ...prev]);
   };
 
   const handleCompleteTask = () => {
@@ -62,20 +88,53 @@ const TaskDetailPage: React.FC = () => {
 
   const submitTask = () => {
     console.log('[TaskDetail] 提交任务完成:', taskId);
+    
+    updateTaskStatus(taskId, 'completed');
     setCurrentStatus('completed');
+    
+    const newLog: TaskOperationLog = {
+      id: Date.now().toString(),
+      action: '提交完成',
+      time: new Date().toLocaleString('zh-CN'),
+      operatorName: '当前用户',
+      operatorAvatar: 'https://picsum.photos/id/64/100/100',
+      status: 'completed',
+      remark: '任务已完成提交'
+    };
+    addTaskOperationLog(taskId, newLog);
+    setOperationLogs(prev => [newLog, ...prev]);
 
     Taro.showModal({
       title: '提交成功',
       content: '任务已完成提交',
-      showCancel: false
+      showCancel: false,
+      success: () => {
+        setTimeout(() => {
+          Taro.navigateBack();
+        }, 1500);
+      }
     });
   };
 
   const handleTransferTask = () => {
+    const staffList = ['张三', '李四', '王五', '孙七', '周八'];
     Taro.showActionSheet({
-      itemList: ['转给张三', '转给李四', '转给王五'],
+      itemList: staffList,
       success: (res) => {
-        console.log('[TaskDetail] 转办任务给:', res.tapIndex);
+        console.log('[TaskDetail] 转办任务给:', staffList[res.tapIndex]);
+        
+        const newLog: TaskOperationLog = {
+          id: Date.now().toString(),
+          action: '转办任务',
+          time: new Date().toLocaleString('zh-CN'),
+          operatorName: '当前用户',
+          operatorAvatar: 'https://picsum.photos/id/64/100/100',
+          status: currentStatus,
+          remark: `转办给 ${staffList[res.tapIndex]}`
+        };
+        addTaskOperationLog(taskId, newLog);
+        setOperationLogs(prev => [newLog, ...prev]);
+        
         Taro.showToast({ title: '转办成功', icon: 'success' });
       }
     });
@@ -86,6 +145,21 @@ const TaskDetailPage: React.FC = () => {
       count: 9,
       success: (res) => {
         console.log('[TaskDetail] 添加照片:', res.tempFilePaths);
+        const newImages = [...images, ...res.tempFilePaths];
+        setImages(newImages);
+        
+        const newLog: TaskOperationLog = {
+          id: Date.now().toString(),
+          action: '上传照片',
+          time: new Date().toLocaleString('zh-CN'),
+          operatorName: '当前用户',
+          operatorAvatar: 'https://picsum.photos/id/64/100/100',
+          status: currentStatus,
+          remark: `上传了 ${res.tempFilePaths.length} 张照片`
+        };
+        addTaskOperationLog(taskId, newLog);
+        setOperationLogs(prev => [newLog, ...prev]);
+        
         Taro.showToast({ title: '照片已添加', icon: 'success' });
       }
     });
@@ -98,14 +172,15 @@ const TaskDetailPage: React.FC = () => {
         <Text className={styles.taskTitle}>{task.title}</Text>
         <View className={styles.taskMeta}>
           <Text className={styles.taskMetaItem}>
-            任务编号: {task.taskNo}
+            任务编号: {task.id}
           </Text>
         </View>
         <View>
           <Text
             className={styles.taskStatusBadge}
             style={{
-              backgroundColor: getStatusColor(currentStatus) + '40'
+              backgroundColor: getStatusColor(currentStatus) + '40',
+              color: getStatusColor(currentStatus)
             }}
           >
             {getStatusText(currentStatus)}
@@ -114,7 +189,7 @@ const TaskDetailPage: React.FC = () => {
             className={styles.priorityBadge}
             style={{
               backgroundColor: getPriorityColor(task.priority) + '40',
-              color: '#fff'
+              color: getPriorityColor(task.priority)
             }}
           >
             {getPriorityText(task.priority)}
@@ -144,7 +219,7 @@ const TaskDetailPage: React.FC = () => {
           <View className={styles.infoItem}>
             <Text className={styles.infoLabel}>任务类型</Text>
             <Text className={styles.infoValue}>
-              {taskType ? `${taskType.icon} ${taskType.name}` : task.type}
+              {taskType ? taskType.name : task.type}
             </Text>
           </View>
           <View className={styles.infoItem}>
@@ -166,7 +241,11 @@ const TaskDetailPage: React.FC = () => {
           </View>
           <View className={styles.infoItem}>
             <Text className={styles.infoLabel}>创建时间</Text>
-            <Text className={styles.infoValue}>{task.createTime}</Text>
+            <Text className={styles.infoValue}>{task.createdAt}</Text>
+          </View>
+          <View className={styles.infoItem}>
+            <Text className={styles.infoLabel}>创建人</Text>
+            <Text className={styles.infoValue}>{task.creator}</Text>
           </View>
           <View className={styles.infoItem}>
             <Text className={styles.infoLabel}>任务描述</Text>
@@ -178,44 +257,46 @@ const TaskDetailPage: React.FC = () => {
       </View>
 
       {/* 检查清单 */}
-      <View className={styles.sectionCard}>
-        <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24rpx' }}>
-          <Text className={styles.sectionTitle} style={{ marginBottom: 0 }}>检查清单</Text>
-          <Text style={{ fontSize: '28rpx', color: '#86909C' }}>
-            {completedCount}/{checklist.length} 已完成
-          </Text>
-        </View>
+      {checklist.length > 0 && (
+        <View className={styles.sectionCard}>
+          <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24rpx' }}>
+            <Text className={styles.sectionTitle} style={{ marginBottom: 0 }}>检查清单</Text>
+            <Text style={{ fontSize: '28rpx', color: '#86909C' }}>
+              {completedCount}/{checklist.length} 已完成
+            </Text>
+          </View>
 
-        <View className={styles.progressBar}>
-          <View className={styles.progressFill} style={{ width: `${progress}%` }} />
-        </View>
-        <Text className={styles.progressText}>完成进度 {progress}%</Text>
+          <View className={styles.progressBar}>
+            <View className={styles.progressFill} style={{ width: `${progress}%` }} />
+          </View>
+          <Text className={styles.progressText}>完成进度 {progress}%</Text>
 
-        <View className={styles.checklistSection}>
-          {checklist.map((item, index) => (
-            <View key={item.id} className={styles.checklistItem}>
-              <View
-                className={classnames(styles.checklistCheckbox, item.checked && styles.checked)}
-                onClick={() => handleCheckItem(index)}
-              >
-                {item.checked && <Text className={styles.checklistCheck}>✓</Text>}
+          <View className={styles.checklistSection}>
+            {checklist.map((item, index) => (
+              <View key={item.id} className={styles.checklistItem}>
+                <View
+                  className={classnames(styles.checklistCheckbox, item.checked && styles.checked)}
+                  onClick={() => handleCheckItem(index)}
+                >
+                  {item.checked && <Text className={styles.checklistCheck}>✓</Text>}
+                </View>
+                <Text
+                  className={classnames(styles.checklistContent, item.checked && styles.checked)}
+                >
+                  {item.content}
+                </Text>
               </View>
-              <Text
-                className={classnames(styles.checklistContent, item.checked && styles.checked)}
-              >
-                {item.content}
-              </Text>
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
-      </View>
+      )}
 
       {/* 任务照片 */}
-      {task.photos && task.photos.length > 0 && (
+      {images.length > 0 && (
         <View className={styles.sectionCard}>
           <Text className={styles.sectionTitle}>任务照片</Text>
           <View className={styles.photoGrid}>
-            {task.photos.map((photo, index) => (
+            {images.map((photo, index) => (
               <View key={index} className={styles.photoItem}>
                 <Image
                   className={styles.photoImage}
@@ -232,38 +313,42 @@ const TaskDetailPage: React.FC = () => {
       <View className={styles.sectionCard}>
         <Text className={styles.sectionTitle}>操作记录</Text>
         <View className={styles.timeline}>
-          {task.operationLogs?.map((log, index, arr) => (
-            <View key={log.id} className={styles.timelineItem}>
-              <View
-                className={classnames(
-                  styles.timelineDot,
-                  log.status === 'completed' && styles.done,
-                  log.status === 'pending' && styles.pending,
-                  log.status === 'rejected' && styles.rejected
-                )}
-              />
-              {index < arr.length - 1 && <View className={styles.timelineLine} />}
-              <View className={styles.timelineContent}>
-                <Text className={styles.timelineTitle}>{log.action}</Text>
-                <Text className={styles.timelineTime}>{log.time}</Text>
-                {log.remark && (
-                  <Text className={styles.timelineRemark}>{log.remark}</Text>
-                )}
-                {log.operatorName && (
-                  <View className={styles.timelineOperator}>
-                    {log.operatorAvatar && (
-                      <Image
-                        className={styles.timelineAvatar}
-                        src={log.operatorAvatar}
-                        mode="aspectFill"
-                      />
-                    )}
-                    <Text className={styles.timelineName}>{log.operatorName}</Text>
-                  </View>
-                )}
+          {operationLogs.length === 0 ? (
+            <Text className={styles.emptyState}>暂无操作记录</Text>
+          ) : (
+            operationLogs.map((log, index, arr) => (
+              <View key={log.id} className={styles.timelineItem}>
+                <View
+                  className={classnames(
+                    styles.timelineDot,
+                    log.status === 'completed' && styles.done,
+                    log.status === 'in_progress' && styles.pending,
+                    log.status === 'rejected' && styles.rejected
+                  )}
+                />
+                {index < arr.length - 1 && <View className={styles.timelineLine} />}
+                <View className={styles.timelineContent}>
+                  <Text className={styles.timelineTitle}>{log.action}</Text>
+                  <Text className={styles.timelineTime}>{log.time}</Text>
+                  {log.remark && (
+                    <Text className={styles.timelineRemark}>{log.remark}</Text>
+                  )}
+                  {log.operatorName && (
+                    <View className={styles.timelineOperator}>
+                      {log.operatorAvatar && (
+                        <Image
+                          className={styles.timelineAvatar}
+                          src={log.operatorAvatar}
+                          mode="aspectFill"
+                        />
+                      )}
+                      <Text className={styles.timelineName}>{log.operatorName}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
-            </View>
-          ))}
+            ))
+          )}
         </View>
       </View>
 
