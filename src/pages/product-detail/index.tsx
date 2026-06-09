@@ -1,21 +1,29 @@
 import React, { useState } from 'react';
 import { View, Text, Image } from '@tarojs/components';
-import Taro, { useRouter } from '@tarojs/taro';
+import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getProductById, getPriceRecords, getRestockSuggestions } from '@/data/product';
-import { RestockSuggestion } from '@/types/product';
+import { getProductById, getPriceRecords, getRestockSuggestions, addLinkedTaskToProduct, refreshProducts } from '@/data/product';
+import { RestockSuggestion, ProductTaskLink } from '@/types/product';
 import { getStaffList } from '@/data/staff';
 import { createTask, getTaskCheckTemplate } from '@/data/task';
 import { TaskProductLink } from '@/types/task';
-import { formatMoney, getStockStatusText, getStockStatusColor } from '@/utils';
+import { formatMoney, getStockStatusText, getStockStatusColor, getStatusText, getStatusColor } from '@/utils';
 
 const ProductDetailPage: React.FC = () => {
   const router = useRouter();
   const productId = router.params.id || '1';
 
-  const product = getProductById(productId);
+  const [product, setProduct] = useState(getProductById(productId));
   const priceRecords = getPriceRecords(productId);
   const restock = getRestockSuggestions(productId) as RestockSuggestion | undefined;
+
+  useDidShow(() => {
+    refreshProducts();
+    const freshProduct = getProductById(productId);
+    if (freshProduct) {
+      setProduct(freshProduct);
+    }
+  });
 
   if (!product) {
     return (
@@ -69,6 +77,16 @@ const ProductDetailPage: React.FC = () => {
         });
         
         console.log('[ProductDetail] 任务已创建:', newTask.id);
+
+        const productTaskLink: ProductTaskLink = {
+          taskId: newTask.id,
+          taskType: taskType,
+          taskName: newTask.title,
+          taskStatus: newTask.status,
+          createdAt: newTask.createdAt,
+          progress: 0
+        };
+        addLinkedTaskToProduct(product.id, productTaskLink);
         
         Taro.showModal({
           title: '任务已创建',
@@ -205,6 +223,87 @@ const ProductDetailPage: React.FC = () => {
           </View>
         )}
       </View>
+
+      {/* 关联任务 */}
+      {product.linkedTasks && product.linkedTasks.length > 0 && (
+        <View className={styles.sectionCard}>
+          <View className={styles.sectionHeader}>
+            <Text className={styles.sectionTitle}>关联任务</Text>
+          </View>
+          <View className={styles.linkedTaskList}>
+            {product.linkedTasks.map(task => (
+              <View
+                key={task.taskId}
+                className={styles.linkedTaskItem}
+                onClick={() => {
+                  Taro.navigateTo({
+                    url: `/pages/task-detail/index?id=${task.taskId}`
+                  });
+                }}
+              >
+                <View className={styles.linkedTaskHeader}>
+                  <Text className={styles.linkedTaskName}>{task.taskName}</Text>
+                  <Text
+                    className={styles.linkedTaskStatus}
+                    style={{
+                      backgroundColor: getStatusColor(task.taskStatus) + '20',
+                      color: getStatusColor(task.taskStatus)
+                    }}
+                  >
+                    {getStatusText(task.taskStatus)}
+                  </Text>
+                </View>
+                <View className={styles.linkedTaskMeta}>
+                  <Text className={styles.linkedTaskTime}>{task.createdAt}</Text>
+                  <View className={styles.linkedTaskProgressBar}>
+                    <View
+                      className={styles.linkedTaskProgressFill}
+                      style={{ width: `${task.progress}%` }}
+                    />
+                  </View>
+                  <Text className={styles.linkedTaskProgressText}>{task.progress}%</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* 补货处理记录 */}
+      {product.restockRecords && product.restockRecords.length > 0 && (
+        <View className={styles.sectionCard}>
+          <View className={styles.sectionHeader}>
+            <Text className={styles.sectionTitle}>补货处理记录</Text>
+          </View>
+          <View className={styles.restockRecordList}>
+            {product.restockRecords.map(record => (
+              <View key={record.id} className={styles.restockRecordItem}>
+                <View className={styles.restockRecordHeader}>
+                  <Text className={styles.restockRecordType}>
+                    {record.type === 'restock' ? '📦 补货' : '📊 陈列巡检'}
+                  </Text>
+                  <Text className={styles.restockRecordTime}>{record.time}</Text>
+                </View>
+                <View className={styles.restockRecordInfo}>
+                  <View className={styles.restockRecordStock}>
+                    <Text className={styles.restockRecordStockLabel}>库存变化</Text>
+                    <Text className={styles.restockRecordStockValue}>
+                      {record.oldStock} → <Text style={{ color: '#00B42A', fontWeight: 'bold' }}>{record.newStock}</Text>
+                    </Text>
+                  </View>
+                  <View className={styles.restockRecordOperator}>
+                    <Text className={styles.restockRecordOperatorLabel}>处理人</Text>
+                    <Text className={styles.restockRecordOperatorValue}>{record.operator}</Text>
+                  </View>
+                </View>
+                {record.remark && (
+                  <Text className={styles.restockRecordRemark}>备注：{record.remark}</Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
 };

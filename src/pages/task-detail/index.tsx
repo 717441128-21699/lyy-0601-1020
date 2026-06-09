@@ -4,6 +4,7 @@ import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
 import { getTaskById, getTaskTypes, updateTaskStatus, updateTaskChecklist, addTaskOperationLog, updateTaskImages } from '@/data/task';
 import { getStaffById } from '@/data/staff';
+import { updateProductTaskProgress, addRestockRecordToProduct, getProductById } from '@/data/product';
 import { getStatusText, getStatusColor, getPriorityText, getPriorityColor } from '@/utils';
 import classnames from 'classnames';
 import { TaskOperationLog } from '@/types/task';
@@ -56,6 +57,13 @@ const TaskDetailPage: React.FC = () => {
     
     updateTaskChecklist(taskId, newChecklist);
     
+    const newCompletedCount = newChecklist.filter(c => c.checked).length;
+    const newProgress = newChecklist.length > 0 ? Math.round((newCompletedCount / newChecklist.length) * 100) : 0;
+    
+    if (task?.productLink) {
+      updateProductTaskProgress(task.productLink.productId, taskId, newProgress, currentStatus);
+    }
+    
     const newLog: TaskOperationLog = {
       id: Date.now().toString(),
       action: newChecklist[index].checked ? '完成检查项' : '取消检查项',
@@ -92,6 +100,30 @@ const TaskDetailPage: React.FC = () => {
     updateTaskStatus(taskId, 'completed');
     setCurrentStatus('completed');
     
+    if (task?.productLink) {
+      updateProductTaskProgress(task.productLink.productId, taskId, 100, 'completed');
+      
+      if (task.type === 'restock' || task.type === 'display_inspection') {
+        const product = getProductById(task.productLink.productId);
+        if (product) {
+          const suggestedQty = task.productLink.suggestedQuantity || 10;
+          const newStock = Math.min(
+            product.maxStock,
+            product.stock + (task.type === 'restock' ? suggestedQty : 0)
+          );
+          
+          addRestockRecordToProduct(task.productLink.productId, {
+            taskId: taskId,
+            type: task.type as 'restock' | 'display_inspection',
+            oldStock: product.stock,
+            newStock: newStock,
+            operator: '当前用户',
+            remark: task.type === 'restock' ? `补货${suggestedQty}件，库存已更新` : '陈列巡检完成'
+          });
+        }
+      }
+    }
+    
     const newLog: TaskOperationLog = {
       id: Date.now().toString(),
       action: '提交完成',
@@ -99,14 +131,18 @@ const TaskDetailPage: React.FC = () => {
       operatorName: '当前用户',
       operatorAvatar: 'https://picsum.photos/id/64/100/100',
       status: 'completed',
-      remark: '任务已完成提交'
+      remark: task?.productLink
+        ? `任务已完成提交${task.type === 'restock' ? '，库存已更新' : ''}`
+        : '任务已完成提交'
     };
     addTaskOperationLog(taskId, newLog);
     setOperationLogs(prev => [newLog, ...prev]);
 
     Taro.showModal({
       title: '提交成功',
-      content: '任务已完成提交',
+      content: task?.productLink && task.type === 'restock'
+        ? '任务已完成提交，库存已更新'
+        : '任务已完成提交',
       showCancel: false,
       success: () => {
         setTimeout(() => {
@@ -267,7 +303,14 @@ const TaskDetailPage: React.FC = () => {
       {task.productLink && (
         <View className={styles.sectionCard}>
           <Text className={styles.sectionTitle}>关联商品</Text>
-          <View className={styles.productLink}>
+          <View
+            className={styles.productLink}
+            onClick={() => {
+              Taro.navigateTo({
+                url: `/pages/product-detail/index?id=${task.productLink!.productId}`
+              });
+            }}
+          >
             <Image
               className={styles.productLinkImage}
               src={task.productLink.productImage}
@@ -291,6 +334,7 @@ const TaskDetailPage: React.FC = () => {
                 )}
               </View>
             </View>
+            <Text className={styles.productLinkArrow}>›</Text>
           </View>
         </View>
       )}

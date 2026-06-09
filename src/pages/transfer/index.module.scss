@@ -289,7 +289,7 @@
 .deleteBtn {
   padding: 8rpx 16rpx;
   background: rgba(245, 63, 63, 0.1);
-  color: $color-danger;
+  color: $color-error;
   font-size: $font-size-xs;
   border-radius: $radius-xs;
 }
@@ -328,7 +328,7 @@
   width: 80rpx;
   height: 80rpx;
   border-radius: $radius-md;
-  background: $color-bg-secondary;
+  background: $color-bg-page;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -389,7 +389,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: $color-bg-secondary;
+  background: $color-bg-page;
   border-radius: $radius-sm;
   font-size: $font-size-lg;
   color: $color-text-secondary;
@@ -500,4 +500,29 @@
 
 .emptyText {
   font-size: $font-size-md;
+}
+
+.filterTabs {
+  display: flex;
+  white-space: nowrap;
+  padding: $spacing-md;
+  gap: $spacing-sm;
+  background-color: $color-bg-page;
+  margin-bottom: $spacing-sm;
+}
+
+.filterTab {
+  flex-shrink: 0;
+  padding: 16rpx 32rpx;
+  background-color: $color-bg-card;
+  border-radius: $radius-round;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  transition: all $transition-base;
+}
+
+.filterTabActive {
+  background-color: $color-primary;
+  color: $color-text-white;
+  font-weight: $font-weight-medium;
 }

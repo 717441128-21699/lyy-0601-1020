@@ -244,3 +244,141 @@
   color: $color-text-tertiary;
   font-size: $font-size-md;
 }
+
+.linkedTaskList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.linkedTaskItem {
+  padding: $spacing-md;
+  background-color: $color-bg-page;
+  border-radius: $radius-md;
+  border: 1rpx solid $color-divider;
+
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.linkedTaskHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.linkedTaskName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  flex: 1;
+  margin-right: $spacing-sm;
+}
+
+.linkedTaskStatus {
+  padding: 4rpx 16rpx;
+  border-radius: $radius-xs;
+  font-size: $font-size-xs;
+  flex-shrink: 0;
+}
+
+.linkedTaskMeta {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.linkedTaskTime {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+  flex-shrink: 0;
+}
+
+.linkedTaskProgressBar {
+  flex: 1;
+  height: 12rpx;
+  background-color: $color-bg-card;
+  border-radius: $radius-round;
+  overflow: hidden;
+}
+
+.linkedTaskProgressFill {
+  height: 100%;
+  background: $gradient-primary;
+  border-radius: $radius-round;
+  transition: width $transition-base;
+}
+
+.linkedTaskProgressText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  width: 80rpx;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.restockRecordList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.restockRecordItem {
+  padding: $spacing-md;
+  background: linear-gradient(135deg, #E8FFEA 0%, #CCFFE0 100%);
+  border-radius: $radius-md;
+  border: 1rpx solid #B3FFCC;
+}
+
+.restockRecordHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-sm;
+}
+
+.restockRecordType {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+}
+
+.restockRecordTime {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.restockRecordInfo {
+  display: flex;
+  gap: $spacing-xl;
+  margin-bottom: $spacing-sm;
+}
+
+.restockRecordStock,
+.restockRecordOperator {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+}
+
+.restockRecordStockLabel,
+.restockRecordOperatorLabel {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.restockRecordStockValue,
+.restockRecordOperatorValue {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+}
+
+.restockRecordRemark {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  padding-top: $spacing-sm;
+  border-top: 1rpx dashed $color-divider;
+}

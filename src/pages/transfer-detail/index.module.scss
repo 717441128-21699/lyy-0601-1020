@@ -1,5 +1,4 @@
-@import '@/styles/variables.scss';
-@import '@/styles/mixins.scss';
+@use '@/styles/variables.scss' as *;
 
 .pageContainer {
   min-height: 100vh;
@@ -205,7 +204,7 @@
 
 .totalValue {
   font-size: $font-size-xl;
-  color: $color-danger;
+  color: $color-error;
   font-weight: $font-weight-bold;
 }
 
@@ -320,7 +319,7 @@
   font-weight: $font-weight-semibold;
 
   &.reject {
-    background: $color-bg-secondary;
+    background: $color-bg-page;
     color: $color-text-secondary;
   }
 

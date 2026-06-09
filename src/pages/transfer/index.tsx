@@ -8,6 +8,8 @@ import { TransferRecord } from '@/types/product';
 import { getStatusText, getStatusColor } from '@/utils';
 import classnames from 'classnames';
 
+type TransferFilterStatus = 'all' | 'pending' | 'approved' | 'rejected' | 'completed';
+
 const TransferPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('apply');
   const [transferType, setTransferType] = useState<'in' | 'out'>('in');
@@ -18,6 +20,7 @@ const TransferPage: React.FC = () => {
   ]);
   const [remark, setRemark] = useState('');
   const [transferList, setTransferList] = useState<TransferRecord[]>(getTransferRecords());
+  const [filterStatus, setFilterStatus] = useState<TransferFilterStatus>('all');
 
   useDidShow(() => {
     refreshTransferRecords();
@@ -273,13 +276,37 @@ const TransferPage: React.FC = () => {
       {/* 调拨记录 */}
       {activeTab === 'record' && (
         <>
-          {transferList.length === 0 ? (
-            <View className={styles.emptyState}>
-              <Text className={styles.emptyIcon}>📋</Text>
-              <Text className={styles.emptyText}>暂无调拨记录</Text>
-            </View>
-          ) : (
-            transferList.map(record => (
+          {/* 状态筛选 */}
+          <ScrollView scrollX className={styles.filterTabs}>
+            {[
+              { key: 'all', label: '全部' },
+              { key: 'pending', label: '待审批' },
+              { key: 'approved', label: '已通过' },
+              { key: 'rejected', label: '已驳回' },
+              { key: 'completed', label: '已完成' }
+            ].map(filter => (
+              <View
+                key={filter.key}
+                className={classnames(styles.filterTab, filterStatus === filter.key && styles.filterTabActive)}
+                onClick={() => setFilterStatus(filter.key as TransferFilterStatus)}
+              >
+                {filter.label}
+              </View>
+            ))}
+          </ScrollView>
+
+          {(() => {
+            const filteredList = filterStatus === 'all'
+              ? transferList
+              : transferList.filter(r => r.status === filterStatus);
+            
+            return filteredList.length === 0 ? (
+              <View className={styles.emptyState}>
+                <Text className={styles.emptyIcon}>📋</Text>
+                <Text className={styles.emptyText}>暂无{filterStatus === 'pending' ? '待审批' : filterStatus === 'approved' ? '已通过' : filterStatus === 'rejected' ? '已驳回' : filterStatus === 'completed' ? '已完成' : ''}调拨记录</Text>
+              </View>
+            ) : (
+              filteredList.map(record => (
               <View
                 key={record.id}
                 className={styles.recordCard}
@@ -308,7 +335,7 @@ const TransferPage: React.FC = () => {
                   <Text>总数: {record.items?.reduce((sum, item) => sum + item.quantity, 0) || 0} 件</Text>
                 </View>
                 <View className={styles.recordProducts}>
-                  {(record.items?.slice(0, 4).map((item, idx) => (
+                  {record.items?.slice(0, 4).map((item, idx) => (
                     <Image
                       key={idx}
                       className={styles.recordProductImg}
@@ -333,7 +360,8 @@ const TransferPage: React.FC = () => {
                 )}
               </View>
             ))
-          )}
+          )
+        })()}
         </>
       )}
     </View>

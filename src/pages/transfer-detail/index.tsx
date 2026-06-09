@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, Image, ScrollView } from '@tarojs/components';
-import Taro, { useRouter } from '@tarojs/taro';
+import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getTransferRecordById } from '@/data/product';
+import { getTransferRecordById, updateTransferStatus, refreshTransferRecords } from '@/data/product';
 import { TransferRecord } from '@/types/product';
 import { getStatusText, getStatusColor, formatMoney } from '@/utils';
 import classnames from 'classnames';
@@ -11,7 +11,15 @@ const TransferDetailPage: React.FC = () => {
   const router = useRouter();
   const recordId = router.params.id || '';
 
-  const [record] = useState<TransferRecord | undefined>(getTransferRecordById(recordId));
+  const [record, setRecord] = useState<TransferRecord | undefined>(getTransferRecordById(recordId));
+
+  useDidShow(() => {
+    refreshTransferRecords();
+    const freshRecord = getTransferRecordById(recordId);
+    if (freshRecord) {
+      setRecord(freshRecord);
+    }
+  });
 
   if (!record) {
     return (
@@ -30,8 +38,20 @@ const TransferDetailPage: React.FC = () => {
       content: '确定要通过这个调拨申请吗？',
       success: (res) => {
         if (res.confirm) {
-          Taro.showToast({ title: '审批通过', icon: 'success' });
-          Taro.navigateBack();
+          const success = updateTransferStatus(recordId, 'approved', '店长', '同意调拨');
+          if (success) {
+            refreshTransferRecords();
+            const freshRecord = getTransferRecordById(recordId);
+            if (freshRecord) {
+              setRecord(freshRecord);
+            }
+            Taro.showToast({ title: '审批通过', icon: 'success' });
+            setTimeout(() => {
+              Taro.navigateBack();
+            }, 1000);
+          } else {
+            Taro.showToast({ title: '审批失败', icon: 'none' });
+          }
         }
       }
     });
@@ -43,8 +63,20 @@ const TransferDetailPage: React.FC = () => {
       content: '确定要驳回这个调拨申请吗？',
       success: (res) => {
         if (res.confirm) {
-          Taro.showToast({ title: '已驳回', icon: 'none' });
-          Taro.navigateBack();
+          const success = updateTransferStatus(recordId, 'rejected', '店长', '库存不足，无法调拨');
+          if (success) {
+            refreshTransferRecords();
+            const freshRecord = getTransferRecordById(recordId);
+            if (freshRecord) {
+              setRecord(freshRecord);
+            }
+            Taro.showToast({ title: '已驳回', icon: 'none' });
+            setTimeout(() => {
+              Taro.navigateBack();
+            }, 1000);
+          } else {
+            Taro.showToast({ title: '操作失败', icon: 'none' });
+          }
         }
       }
     });

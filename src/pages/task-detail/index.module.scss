@@ -366,3 +366,53 @@
   color: $color-text-tertiary;
   font-size: $font-size-md;
 }
+
+.productLink {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  padding: $spacing-md;
+  background: linear-gradient(135deg, #FFF1E8 0%, #FFE4CC 100%);
+  border-radius: $radius-md;
+  border: 1rpx solid #FFD9B3;
+}
+
+.productLinkImage {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: $radius-sm;
+  flex-shrink: 0;
+}
+
+.productLinkInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.productLinkName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-sm;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.productLinkMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-md;
+}
+
+.productLinkMetaItem {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.productLinkArrow {
+  font-size: 48rpx;
+  color: $color-text-tertiary;
+  flex-shrink: 0;
+}

@@ -1,3 +1,23 @@
+export interface ProductTaskLink {
+  taskId: string;
+  taskType: string;
+  taskName: string;
+  taskStatus: string;
+  createdAt: string;
+  progress: number;
+}
+
+export interface ProductRestockRecord {
+  id: string;
+  taskId: string;
+  type: 'restock' | 'display_inspection';
+  oldStock: number;
+  newStock: number;
+  operator: string;
+  time: string;
+  remark: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -17,6 +37,8 @@ export interface Product {
   image: string;
   status: 'normal' | 'low_stock' | 'out_of_stock' | 'abnormal';
   dailySales: number;
+  linkedTasks?: ProductTaskLink[];
+  restockRecords?: ProductRestockRecord[];
 }
 
 export interface PriceRecord {

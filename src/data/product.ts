@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro';
-import { Product, PriceRecord, RestockSuggestion, TransferRecord, CreateTransferParams, TransferItem } from '../types/product';
+import { Product, PriceRecord, RestockSuggestion, TransferRecord, CreateTransferParams, TransferItem, ProductTaskLink, ProductRestockRecord } from '../types/product';
 
 const STORAGE_KEY_TRANSFERS = 'retail_transfers';
 
@@ -31,6 +31,50 @@ export const refreshTransferRecords = () => {
 
 export const getTransferRecordById = (id: string): TransferRecord | undefined => {
   return transferRecordsData.find(t => t.id === id);
+};
+
+export const updateTransferStatus = (
+  transferId: string,
+  status: TransferRecord['status'],
+  operator: string = '店长',
+  remark?: string
+): boolean => {
+  const transferIndex = transferRecordsData.findIndex(t => t.id === transferId);
+  if (transferIndex === -1) return false;
+
+  const now = new Date().toLocaleString('zh-CN');
+  const transfer = transferRecordsData[transferIndex];
+
+  let action = '';
+  if (status === 'approved') {
+    action = '审批通过';
+  } else if (status === 'rejected') {
+    action = '审批驳回';
+  } else if (status === 'completed') {
+    action = '调拨完成';
+  }
+
+  const newLog = {
+    id: `log_${Date.now()}`,
+    action,
+    time: now,
+    operatorName: operator,
+    remark
+  };
+
+  const updatedTransfer: TransferRecord = {
+    ...transfer,
+    status,
+    approver: (status === 'approved' || status === 'rejected') ? operator : transfer.approver,
+    approveTime: status === 'approved' ? now : transfer.approveTime,
+    rejectTime: status === 'rejected' ? now : transfer.rejectTime,
+    completeTime: status === 'completed' ? now : transfer.completeTime,
+    operationLogs: [...(transfer.operationLogs || []), newLog]
+  };
+
+  transferRecordsData[transferIndex] = updatedTransfer;
+  saveTransferRecordsToStorage(transferRecordsData);
+  return true;
 };
 
 export const createTransferRecord = (params: CreateTransferParams, applicant: string = '店长'): TransferRecord => {
@@ -727,6 +771,104 @@ export const getPriceRecords = (productId?: string): PriceRecord[] => {
     return mockPriceRecords.filter(r => r.productId === productId);
   }
   return mockPriceRecords;
+};
+
+export const addLinkedTaskToProduct = (productId: string, taskLink: ProductTaskLink): boolean => {
+  const productIndex = mockProducts.findIndex(p => p.id === productId);
+  if (productIndex === -1) return false;
+
+  const product = mockProducts[productIndex];
+  const updatedProduct: Product = {
+    ...product,
+    linkedTasks: [
+      taskLink,
+      ...(product.linkedTasks || []).filter(t => t.taskId !== taskLink.taskId)
+    ]
+  };
+
+  mockProducts[productIndex] = updatedProduct;
+  saveProductsToStorage();
+  return true;
+};
+
+export const updateProductTaskProgress = (productId: string, taskId: string, progress: number, status: string): boolean => {
+  const productIndex = mockProducts.findIndex(p => p.id === productId);
+  if (productIndex === -1) return false;
+
+  const product = mockProducts[productIndex];
+  const linkedTasks = product.linkedTasks || [];
+  const taskIndex = linkedTasks.findIndex(t => t.taskId === taskId);
+
+  if (taskIndex === -1) return false;
+
+  linkedTasks[taskIndex] = {
+    ...linkedTasks[taskIndex],
+    progress,
+    taskStatus: status
+  };
+
+  mockProducts[productIndex] = {
+    ...product,
+    linkedTasks
+  };
+  saveProductsToStorage();
+  return true;
+};
+
+export const addRestockRecordToProduct = (
+  productId: string,
+  record: Omit<ProductRestockRecord, 'id' | 'time'> & { time?: string }
+): boolean => {
+  const productIndex = mockProducts.findIndex(p => p.id === productId);
+  if (productIndex === -1) return false;
+
+  const product = mockProducts[productIndex];
+  const now = new Date().toLocaleString('zh-CN');
+
+  const newRecord: ProductRestockRecord = {
+    id: `restock_${Date.now()}`,
+    time: record.time || now,
+    ...record
+  };
+
+  const updatedProduct: Product = {
+    ...product,
+    stock: record.newStock,
+    status: calculateStockStatus(record.newStock, product.minStock),
+    restockRecords: [newRecord, ...(product.restockRecords || [])]
+  };
+
+  mockProducts[productIndex] = updatedProduct;
+  saveProductsToStorage();
+  return true;
+};
+
+const saveProductsToStorage = () => {
+  try {
+    Taro.setStorageSync('products_data', JSON.stringify(mockProducts));
+  } catch (e) {
+    console.log('[Product] 保存商品数据失败', e);
+  }
+};
+
+const loadProductsFromStorage = (): Product[] => {
+  try {
+    const data = Taro.getStorageSync('products_data');
+    if (data) {
+      return JSON.parse(data);
+    }
+  } catch (e) {
+    console.log('[Product] 读取商品数据失败', e);
+  }
+  return mockProducts;
+};
+
+export const refreshProducts = () => {
+  const loaded = loadProductsFromStorage();
+  if (loaded.length > 0) {
+    mockProducts.length = 0;
+    mockProducts.push(...loaded);
+  }
 };
 export const getRestockSuggestions = (productId?: string): RestockSuggestion[] | RestockSuggestion | undefined => {
   if (productId) {
