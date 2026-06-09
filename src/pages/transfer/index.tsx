@@ -1,0 +1,281 @@
+import React, { useState } from 'react';
+import { View, Text, Input, Textarea, Image, ScrollView } from '@tarojs/components';
+import Taro from '@tarojs/taro';
+import styles from './index.module.scss';
+import { getTransferRecords } from '@/data/product';
+import { getProducts } from '@/data/product';
+import { TransferRecord } from '@/types/product';
+import { getStatusText, getStatusColor } from '@/utils';
+import classnames from 'classnames';
+
+const TransferPage: React.FC = () => {
+  const [activeTab, setActiveTab] = useState('apply');
+  const [transferType, setTransferType] = useState<'in' | 'out'>('in');
+  const [targetStore, setTargetStore] = useState('');
+  const [products, setProducts] = useState([
+    { ...getProducts()[0], quantity: 5 },
+    { ...getProducts()[1], quantity: 3 }
+  ]);
+  const [remark, setRemark] = useState('');
+
+  const transferList = getTransferRecords();
+
+  const stores = [
+    { id: '1', name: '中心店' },
+    { id: '2', name: '科技园店' },
+    { id: '3', name: '商业街店' },
+    { id: '4', name: '社区店' }
+  ];
+
+  const handleStoreSelect = () => {
+    Taro.showActionSheet({
+      itemList: stores.map(s => s.name),
+      success: (res) => {
+        setTargetStore(stores[res.tapIndex].name);
+      }
+    });
+  };
+
+  const handleAddProduct = () => {
+    Taro.navigateTo({
+      url: '/pages/product/index?selectMode=1'
+    });
+  };
+
+  const handleQuantityChange = (index: number, delta: number) => {
+    setProducts(prev => {
+      const newProducts = [...prev];
+      const newQty = newProducts[index].quantity + delta;
+      if (newQty >= 1 && newQty <= 100) {
+        newProducts[index] = {
+          ...newProducts[index],
+          quantity: newQty
+        };
+      }
+      return newProducts;
+    });
+  };
+
+  const handleRemoveProduct = (index: number) => {
+    Taro.showModal({
+      title: '确认删除',
+      content: '确定要移除这个商品吗？',
+      success: (res) => {
+        if (res.confirm) {
+          setProducts(prev => prev.filter((_, i) => i !== index));
+        }
+      }
+    });
+  };
+
+  const handleSubmit = () => {
+    if (!targetStore) {
+      Taro.showToast({ title: '请选择目标门店', icon: 'none' });
+      return;
+    }
+    if (products.length === 0) {
+      Taro.showToast({ title: '请添加商品', icon: 'none' });
+      return;
+    }
+
+    console.log('[Transfer] 提交调拨申请:', {
+      transferType,
+      targetStore,
+      products,
+      remark
+    });
+
+    Taro.showModal({
+      title: '提交成功',
+      content: '调拨申请已提交，请等待审批',
+      showCancel: false,
+      success: () => {
+        setActiveTab('record');
+      }
+    });
+  };
+
+  const handleViewDetail = (record: any) => {
+    console.log('[Transfer] 查看调拨详情:', record.id);
+    Taro.showToast({ title: '功能开发中', icon: 'none' });
+  };
+
+  return (
+    <View className={styles.pageContainer}>
+      {/* 子Tab切换 */}
+      <ScrollView scrollX className={styles.subTabs}>
+        <View
+          className={classnames(styles.subTab, activeTab === 'apply' && styles.active)}
+          onClick={() => setActiveTab('apply')}
+        >
+          申请调拨
+        </View>
+        <View
+          className={classnames(styles.subTab, activeTab === 'record' && styles.active)}
+          onClick={() => setActiveTab('record')}
+        >
+          调拨记录
+        </View>
+      </ScrollView>
+
+      {/* 申请调拨 */}
+      {activeTab === 'apply' && (
+        <>
+          {/* 调拨类型 */}
+          <View className={styles.formCard}>
+            <Text className={styles.sectionTitle}>调拨类型</Text>
+            <View className={styles.subTabs}>
+              <View
+                className={classnames(styles.subTab, transferType === 'in' && styles.active)}
+                onClick={() => setTransferType('in')}
+              >
+                调入
+              </View>
+              <View
+                className={classnames(styles.subTab, transferType === 'out' && styles.active)}
+                onClick={() => setTransferType('out')}
+              >
+                调出
+              </View>
+            </View>
+          </View>
+
+          {/* 门店选择 */}
+          <View className={styles.formCard}>
+            <Text className={styles.sectionTitle}>
+              <Text className={styles.formLabelRequired}>*</Text>
+              {transferType === 'in' ? '调出门店' : '调入门店'}
+            </Text>
+            <View className={styles.formSelect} onClick={handleStoreSelect}>
+              <Text style={{ color: targetStore ? '#1d2129' : '#86909C' }}>
+                {targetStore || '请选择门店'}
+              </Text>
+              <Text className={styles.formSelectArrow}>›</Text>
+            </View>
+          </View>
+
+          {/* 商品列表 */}
+          <View className={styles.formCard}>
+            <Text className={styles.sectionTitle}>
+              <Text className={styles.formLabelRequired}>*</Text>调拨商品
+            </Text>
+            {products.map((product, index) => (
+              <View key={product.id} className={styles.productItem}>
+                <Image
+                  className={styles.productImage}
+                  src={product.image}
+                  mode="aspectFill"
+                />
+                <View className={styles.productInfo}>
+                  <Text className={styles.productName}>{product.name}</Text>
+                  <Text className={styles.productMeta}>库存: {product.stock} 单价: ¥{product.price}</Text>
+                </View>
+                <View className={styles.quantityControl}>
+                  <View
+                    className={classnames(styles.qtyBtn, product.quantity <= 1 && styles.disabled)}
+                    onClick={() => handleQuantityChange(index, -1)}
+                  >
+                    -
+                  </View>
+                  <Text className={styles.qtyValue}>{product.quantity}</Text>
+                  <View
+                    className={classnames(styles.qtyBtn, product.quantity >= 100 && styles.disabled)}
+                    onClick={() => handleQuantityChange(index, 1)}
+                  >
+                    +
+                  </View>
+                </View>
+              </View>
+            ))}
+            <View className={styles.addProductBtn} onClick={handleAddProduct}>
+              + 添加商品
+            </View>
+          </View>
+
+          {/* 备注 */}
+          <View className={styles.formCard}>
+            <View className={styles.formItem}>
+              <Text className={styles.formLabel}>备注说明</Text>
+              <Textarea
+                className={styles.formTextarea}
+                placeholder="请填写调拨原因或备注说明..."
+                value={remark}
+                onInput={e => setRemark(e.detail.value)}
+                maxlength={200}
+                showConfirmBar={false}
+              />
+            </View>
+          </View>
+
+          {/* 提交按钮 */}
+          <View className={styles.submitBar}>
+            <View
+              className={`${styles.submitBtn} ${styles.secondary}`}
+              onClick={() => setProducts([])}
+            >
+              清空
+            </View>
+            <View
+              className={`${styles.submitBtn} ${styles.primary}`}
+              onClick={handleSubmit}
+            >
+              提交申请
+            </View>
+          </View>
+        </>
+      )}
+
+      {/* 调拨记录 */}
+      {activeTab === 'record' && (
+        <>
+          {transferList.length === 0 ? (
+            <View className={styles.emptyState}>
+              <Text className={styles.emptyIcon}>📋</Text>
+              <Text className={styles.emptyText}>暂无调拨记录</Text>
+            </View>
+          ) : (
+            transferList.map(record => (
+              <View
+                key={record.id}
+                className={styles.recordCard}
+                onClick={() => handleViewDetail(record)}
+              >
+                <View className={styles.recordHeader}>
+                  <Text className={styles.recordTitle}>
+                    {record.fromStore} → {record.toStore}
+                  </Text>
+                  <Text
+                    className={styles.recordStatus}
+                    style={{
+                      backgroundColor: getStatusColor(record.status) + '20',
+                      color: getStatusColor(record.status)
+                    }}
+                  >
+                    {getStatusText(record.status)}
+                  </Text>
+                </View>
+                <View className={styles.recordMeta}>
+                  <Text>单号: {record.id}</Text>
+                  <Text>{record.applyTime}</Text>
+                </View>
+                <View className={styles.recordMeta}>
+                  <Text>商品: {record.productName}</Text>
+                  <Text>数量: {record.quantity}</Text>
+                </View>
+                <View className={styles.recordProducts}>
+                  <Image
+                    className={styles.recordProductImg}
+                    src={getProducts().find(p => p.name === record.productName)?.image || 'https://picsum.photos/200/200'}
+                    mode="aspectFill"
+                  />
+                </View>
+              </View>
+            ))
+          )}
+        </>
+      )}
+    </View>
+  );
+};
+
+export default TransferPage;

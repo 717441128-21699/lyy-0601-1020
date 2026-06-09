@@ -1,0 +1,307 @@
+import React, { useState } from 'react';
+import { View, Text, Image } from '@tarojs/components';
+import Taro, { useRouter } from '@tarojs/taro';
+import styles from './index.module.scss';
+import { getTaskById, getTaskTypes } from '@/data/task';
+import { getStaffById } from '@/data/staff';
+import { getStatusText, getStatusColor, getPriorityText, getPriorityColor } from '@/utils';
+import classnames from 'classnames';
+
+const TaskDetailPage: React.FC = () => {
+  const router = useRouter();
+  const taskId = router.params.id || '1';
+
+  const task = getTaskById(taskId);
+  const taskTypes = getTaskTypes();
+  const assignee = task?.assigneeId ? getStaffById(task.assigneeId) : null;
+
+  const [checklist, setChecklist] = useState(task?.checklist || []);
+  const [currentStatus, setCurrentStatus] = useState(task?.status || 'pending');
+
+  if (!task) {
+    return (
+      <View className={styles.pageContainer}>
+        <View className={styles.emptyState}>任务不存在</View>
+      </View>
+    );
+  }
+
+  const taskType = taskTypes.find(t => t.key === task.type);
+  const completedCount = checklist.filter(c => c.checked).length;
+  const progress = checklist.length > 0 ? Math.round((completedCount / checklist.length) * 100) : 0;
+
+  const handleCheckItem = (index: number) => {
+    if (currentStatus === 'completed') {
+      Taro.showToast({ title: '任务已完成，无法修改', icon: 'none' });
+      return;
+    }
+
+    setChecklist(prev => {
+      const newList = [...prev];
+      newList[index] = { ...newList[index], checked: !newList[index].checked };
+      return newList;
+    });
+  };
+
+  const handleCompleteTask = () => {
+    const allChecked = checklist.every(c => c.checked);
+    if (!allChecked) {
+      Taro.showModal({
+        title: '提示',
+        content: '还有检查项未完成，确定要提交任务吗？',
+        success: (res) => {
+          if (res.confirm) {
+            submitTask();
+          }
+        }
+      });
+      return;
+    }
+    submitTask();
+  };
+
+  const submitTask = () => {
+    console.log('[TaskDetail] 提交任务完成:', taskId);
+    setCurrentStatus('completed');
+
+    Taro.showModal({
+      title: '提交成功',
+      content: '任务已完成提交',
+      showCancel: false
+    });
+  };
+
+  const handleTransferTask = () => {
+    Taro.showActionSheet({
+      itemList: ['转给张三', '转给李四', '转给王五'],
+      success: (res) => {
+        console.log('[TaskDetail] 转办任务给:', res.tapIndex);
+        Taro.showToast({ title: '转办成功', icon: 'success' });
+      }
+    });
+  };
+
+  const handleAddPhoto = () => {
+    Taro.chooseImage({
+      count: 9,
+      success: (res) => {
+        console.log('[TaskDetail] 添加照片:', res.tempFilePaths);
+        Taro.showToast({ title: '照片已添加', icon: 'success' });
+      }
+    });
+  };
+
+  return (
+    <View className={styles.pageContainer}>
+      {/* 任务头部 */}
+      <View className={styles.taskHeader}>
+        <Text className={styles.taskTitle}>{task.title}</Text>
+        <View className={styles.taskMeta}>
+          <Text className={styles.taskMetaItem}>
+            任务编号: {task.taskNo}
+          </Text>
+        </View>
+        <View>
+          <Text
+            className={styles.taskStatusBadge}
+            style={{
+              backgroundColor: getStatusColor(currentStatus) + '40'
+            }}
+          >
+            {getStatusText(currentStatus)}
+          </Text>
+          <Text
+            className={styles.priorityBadge}
+            style={{
+              backgroundColor: getPriorityColor(task.priority) + '40',
+              color: '#fff'
+            }}
+          >
+            {getPriorityText(task.priority)}
+          </Text>
+        </View>
+
+        <View className={styles.taskStats}>
+          <View className={styles.statItem}>
+            <Text className={styles.statValue}>{completedCount}/{checklist.length}</Text>
+            <Text className={styles.statLabel}>检查项</Text>
+          </View>
+          <View className={styles.statItem}>
+            <Text className={styles.statValue}>{progress}%</Text>
+            <Text className={styles.statLabel}>完成进度</Text>
+          </View>
+          <View className={styles.statItem}>
+            <Text className={styles.statValue}>{task.deadline}</Text>
+            <Text className={styles.statLabel}>截止时间</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 基本信息 */}
+      <View className={styles.sectionCard}>
+        <Text className={styles.sectionTitle}>基本信息</Text>
+        <View className={styles.infoList}>
+          <View className={styles.infoItem}>
+            <Text className={styles.infoLabel}>任务类型</Text>
+            <Text className={styles.infoValue}>
+              {taskType ? `${taskType.icon} ${taskType.name}` : task.type}
+            </Text>
+          </View>
+          <View className={styles.infoItem}>
+            <Text className={styles.infoLabel}>负责人</Text>
+            <View className={styles.infoValue}>
+              {assignee ? (
+                <View className={styles.assigneeInfo}>
+                  <Image
+                    className={styles.assigneeAvatar}
+                    src={assignee.avatar}
+                    mode="aspectFill"
+                  />
+                  <Text className={styles.assigneeName}>{assignee.name}</Text>
+                </View>
+              ) : (
+                '未分配'
+              )}
+            </View>
+          </View>
+          <View className={styles.infoItem}>
+            <Text className={styles.infoLabel}>创建时间</Text>
+            <Text className={styles.infoValue}>{task.createTime}</Text>
+          </View>
+          <View className={styles.infoItem}>
+            <Text className={styles.infoLabel}>任务描述</Text>
+            <Text className={styles.infoValue} style={{ lineHeight: 1.6 }}>
+              {task.description || '暂无描述'}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* 检查清单 */}
+      <View className={styles.sectionCard}>
+        <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24rpx' }}>
+          <Text className={styles.sectionTitle} style={{ marginBottom: 0 }}>检查清单</Text>
+          <Text style={{ fontSize: '28rpx', color: '#86909C' }}>
+            {completedCount}/{checklist.length} 已完成
+          </Text>
+        </View>
+
+        <View className={styles.progressBar}>
+          <View className={styles.progressFill} style={{ width: `${progress}%` }} />
+        </View>
+        <Text className={styles.progressText}>完成进度 {progress}%</Text>
+
+        <View className={styles.checklistSection}>
+          {checklist.map((item, index) => (
+            <View key={item.id} className={styles.checklistItem}>
+              <View
+                className={classnames(styles.checklistCheckbox, item.checked && styles.checked)}
+                onClick={() => handleCheckItem(index)}
+              >
+                {item.checked && <Text className={styles.checklistCheck}>✓</Text>}
+              </View>
+              <Text
+                className={classnames(styles.checklistContent, item.checked && styles.checked)}
+              >
+                {item.content}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* 任务照片 */}
+      {task.photos && task.photos.length > 0 && (
+        <View className={styles.sectionCard}>
+          <Text className={styles.sectionTitle}>任务照片</Text>
+          <View className={styles.photoGrid}>
+            {task.photos.map((photo, index) => (
+              <View key={index} className={styles.photoItem}>
+                <Image
+                  className={styles.photoImage}
+                  src={photo}
+                  mode="aspectFill"
+                />
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* 操作记录 */}
+      <View className={styles.sectionCard}>
+        <Text className={styles.sectionTitle}>操作记录</Text>
+        <View className={styles.timeline}>
+          {task.operationLogs?.map((log, index, arr) => (
+            <View key={log.id} className={styles.timelineItem}>
+              <View
+                className={classnames(
+                  styles.timelineDot,
+                  log.status === 'completed' && styles.done,
+                  log.status === 'pending' && styles.pending,
+                  log.status === 'rejected' && styles.rejected
+                )}
+              />
+              {index < arr.length - 1 && <View className={styles.timelineLine} />}
+              <View className={styles.timelineContent}>
+                <Text className={styles.timelineTitle}>{log.action}</Text>
+                <Text className={styles.timelineTime}>{log.time}</Text>
+                {log.remark && (
+                  <Text className={styles.timelineRemark}>{log.remark}</Text>
+                )}
+                {log.operatorName && (
+                  <View className={styles.timelineOperator}>
+                    {log.operatorAvatar && (
+                      <Image
+                        className={styles.timelineAvatar}
+                        src={log.operatorAvatar}
+                        mode="aspectFill"
+                      />
+                    )}
+                    <Text className={styles.timelineName}>{log.operatorName}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* 操作按钮 */}
+      <View className={styles.submitBar}>
+        <View
+          className={`${styles.submitBtn} ${styles.secondary}`}
+          onClick={handleAddPhoto}
+        >
+          上传照片
+        </View>
+        {currentStatus !== 'completed' && (
+          <>
+            <View
+              className={`${styles.submitBtn} ${styles.secondary}`}
+              onClick={handleTransferTask}
+            >
+              转办任务
+            </View>
+            <View
+              className={`${styles.submitBtn} ${styles.success}`}
+              onClick={handleCompleteTask}
+            >
+              提交完成
+            </View>
+          </>
+        )}
+        {currentStatus === 'completed' && (
+          <View
+            className={`${styles.submitBtn} ${styles.primary}`}
+            onClick={() => Taro.navigateBack()}
+          >
+            返回
+          </View>
+        )}
+      </View>
+    </View>
+  );
+};
+
+export default TaskDetailPage;

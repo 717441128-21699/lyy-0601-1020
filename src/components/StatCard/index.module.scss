@@ -1,0 +1,75 @@
+@use '@/styles/variables.scss' as *;
+
+.statCard {
+  display: flex;
+  align-items: center;
+  padding: $spacing-lg;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  color: $color-text-white;
+  position: relative;
+  overflow: hidden;
+  transition: all $transition-base;
+
+  &.clickable {
+    cursor: pointer;
+
+    &:active {
+      transform: scale(0.98);
+      opacity: 0.95;
+    }
+  }
+
+  .icon {
+    font-size: 80rpx;
+    margin-right: $spacing-lg;
+    opacity: 0.9;
+  }
+
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .title {
+    font-size: $font-size-md;
+    opacity: 0.9;
+    margin-bottom: $spacing-xs;
+  }
+
+  .valueRow {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: $spacing-xs;
+  }
+
+  .value {
+    font-size: $font-size-xxl;
+    font-weight: $font-weight-bold;
+    line-height: 1.2;
+  }
+
+  .unit {
+    font-size: $font-size-sm;
+    opacity: 0.9;
+    margin-left: $spacing-xs;
+  }
+
+  .growth {
+    font-size: $font-size-xs;
+    padding: 4rpx 12rpx;
+    border-radius: $radius-xs;
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.2);
+
+    &.positive {
+      background: rgba(0, 180, 42, 0.3);
+    }
+
+    &.negative {
+      background: rgba(245, 63, 63, 0.3);
+    }
+  }
+}

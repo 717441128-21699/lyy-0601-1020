@@ -1,0 +1,219 @@
+@use '@/styles/variables.scss' as *;
+
+.pageContainer {
+  padding: 0 $page-padding;
+  padding-bottom: 40rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding-top: $spacing-lg;
+}
+
+.scanArea {
+  width: 100%;
+  height: 600rpx;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  border-radius: $radius-lg;
+  margin-bottom: $spacing-lg;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scanFrame {
+  width: 400rpx;
+  height: 400rpx;
+  border: 4rpx solid $color-primary;
+  border-radius: $radius-md;
+  position: relative;
+}
+
+.scanCorner {
+  position: absolute;
+  width: 60rpx;
+  height: 60rpx;
+  border: 6rpx solid $color-primary;
+
+  &.tl { top: -6rpx; left: -6rpx; border-right: none; border-bottom: none; border-radius: $radius-md 0 0 0; }
+  &.tr { top: -6rpx; right: -6rpx; border-left: none; border-bottom: none; border-radius: 0 $radius-md 0 0; }
+  &.bl { bottom: -6rpx; left: -6rpx; border-right: none; border-top: none; border-radius: 0 0 0 $radius-md; }
+  &.br { bottom: -6rpx; right: -6rpx; border-left: none; border-top: none; border-radius: 0 0 $radius-md 0; }
+}
+
+.scanLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4rpx;
+  background: linear-gradient(90deg, transparent 0%, $color-primary 50%, transparent 100%);
+  animation: scanMove 2s linear infinite;
+}
+
+@keyframes scanMove {
+  0% { top: 0; }
+  100% { top: calc(100% - 4rpx); }
+}
+
+.scanHint {
+  position: absolute;
+  bottom: $spacing-lg;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: $font-size-sm;
+}
+
+.actionSection {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.manualInput {
+  display: flex;
+  gap: $spacing-md;
+}
+
+.inputBox {
+  flex: 1;
+  padding: $spacing-lg;
+  background-color: $color-bg-card;
+  border-radius: $radius-md;
+  border: 1rpx solid $color-divider;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+}
+
+.btnPrimary {
+  padding: $spacing-lg $spacing-xl;
+  background: $gradient-primary;
+  color: $color-text-white;
+  border-radius: $radius-md;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  text-align: center;
+
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.historySection {
+  margin-top: $spacing-lg;
+}
+
+.sectionTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.historyItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-lg;
+  background-color: $color-bg-card;
+  border-radius: $radius-md;
+  box-shadow: $shadow-card;
+}
+
+.historyInfo {
+  flex: 1;
+}
+
+.historyCode {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  margin-bottom: $spacing-xs;
+}
+
+.historyTime {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.historyArrow {
+  font-size: $font-size-lg;
+  color: $color-text-tertiary;
+}
+
+.scanResult {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.resultCard {
+  width: 500rpx;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  text-align: center;
+}
+
+.resultIcon {
+  width: 120rpx;
+  height: 120rpx;
+  margin: 0 auto $spacing-lg;
+  background: linear-gradient(135deg, #00B42A 0%, #0FC6C2 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60rpx;
+  color: #fff;
+}
+
+.resultTitle {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-sm;
+}
+
+.resultCode {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-xl;
+}
+
+.resultActions {
+  display: flex;
+  gap: $spacing-md;
+}
+
+.resultBtn {
+  flex: 1;
+  padding: $spacing-lg;
+  border-radius: $radius-md;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+
+  &.primary {
+    background: $gradient-primary;
+    color: $color-text-white;
+  }
+
+  &.secondary {
+    background-color: $color-bg-page;
+    color: $color-text-primary;
+  }
+}
