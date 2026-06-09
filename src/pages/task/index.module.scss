@@ -287,3 +287,51 @@
   color: $color-text-tertiary;
   margin-top: $spacing-xs;
 }
+
+.productLink {
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+  margin-top: $spacing-md;
+  padding: $spacing-md;
+  background: linear-gradient(135deg, #FFF1E8 0%, #FFE4CC 100%);
+  border-radius: $radius-md;
+  border: 1rpx solid #FFD9B3;
+}
+
+.productLinkImage {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: $radius-sm;
+  flex-shrink: 0;
+}
+
+.productLinkInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.productLinkName {
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  color: $color-text-primary;
+  display: block;
+  margin-bottom: $spacing-xs;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.productLinkStock {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.productLinkTag {
+  padding: 6rpx 16rpx;
+  background: $color-primary;
+  color: $color-text-white;
+  font-size: $font-size-xs;
+  border-radius: $radius-xs;
+  flex-shrink: 0;
+}

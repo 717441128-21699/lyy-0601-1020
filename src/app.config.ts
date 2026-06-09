@@ -9,6 +9,7 @@ export default defineAppConfig({
     'pages/scan/index',
     'pages/report-abnormal/index',
     'pages/transfer/index',
+    'pages/transfer-detail/index',
     'pages/staff-detail/index',
     'pages/create-task/index',
     'pages/task-detail/index'

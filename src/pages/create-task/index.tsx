@@ -3,7 +3,7 @@ import { View, Text, Input, Textarea, Image } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import styles from './index.module.scss';
 import { getStaffList } from '@/data/staff';
-import { getTaskTypes, createTask } from '@/data/task';
+import { getTaskTypes, createTask, getTaskCheckTemplate } from '@/data/task';
 import classnames from 'classnames';
 
 const CreateTaskPage: React.FC = () => {
@@ -27,6 +27,10 @@ const CreateTaskPage: React.FC = () => {
     const typeInfo = taskTypes.find(t => t.key === type);
     if (typeInfo) {
       setTaskName(typeInfo.name);
+    }
+    const template = getTaskCheckTemplate(type);
+    if (template.length > 0) {
+      setChecklist(template);
     }
   };
 
@@ -164,10 +168,7 @@ const CreateTaskPage: React.FC = () => {
     setPriority('medium');
     setDeadline('');
     setAssignee('');
-    setChecklist([
-      { id: '1', content: '检查商品陈列是否整齐', checked: false },
-      { id: '2', content: '检查价格标签是否正确', checked: false }
-    ]);
+    setChecklist([]);
     setPhotos([]);
   };
 

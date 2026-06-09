@@ -4,6 +4,9 @@ import Taro, { useRouter } from '@tarojs/taro';
 import styles from './index.module.scss';
 import { getProductById, getPriceRecords, getRestockSuggestions } from '@/data/product';
 import { RestockSuggestion } from '@/types/product';
+import { getStaffList } from '@/data/staff';
+import { createTask, getTaskCheckTemplate } from '@/data/task';
+import { TaskProductLink } from '@/types/task';
 import { formatMoney, getStockStatusText, getStockStatusColor } from '@/utils';
 
 const ProductDetailPage: React.FC = () => {
@@ -23,8 +26,66 @@ const ProductDetailPage: React.FC = () => {
   }
 
   const handleRestock = () => {
-    console.log('[ProductDetail] 申请补货:', productId);
-    Taro.showToast({ title: '补货申请已提交', icon: 'success' });
+    console.log('[ProductDetail] 生成任务:', productId);
+    
+    Taro.showActionSheet({
+      itemList: ['生成补货任务', '生成陈列巡检任务', '取消'],
+      success: (res) => {
+        if (res.tapIndex === 2) return;
+        
+        const taskType = res.tapIndex === 0 ? 'restock' : 'display_inspection';
+        const taskTypeName = res.tapIndex === 0 ? '补货任务' : '陈列巡检任务';
+        
+        const staffList = getStaffList();
+        const defaultStaff = staffList.find(s => s.status === 'on_duty') || staffList[0];
+        
+        const productLink: TaskProductLink = {
+          productId: product.id,
+          productName: product.name,
+          productImage: product.image,
+          currentStock: product.stock,
+          minStock: product.minStock,
+          suggestedQuantity: restock?.suggestedQuantity || Math.max(10, product.minStock - product.stock)
+        };
+        
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const deadline = tomorrow.toISOString().slice(0, 10) + ' 23:59:59';
+        
+        const priority = product.status === 'out_of_stock' ? 'high' : product.status === 'low_stock' ? 'medium' : 'low';
+        
+        const checklist = getTaskCheckTemplate(taskType);
+        
+        const newTask = createTask({
+          title: `${taskTypeName} - ${product.name}`,
+          type: taskType as any,
+          description: `${taskTypeName}：${product.name}，当前库存 ${product.stock}，安全库存 ${product.minStock}`,
+          priority,
+          deadline,
+          assigneeId: defaultStaff.id,
+          assignee: defaultStaff.name,
+          checklist,
+          productLink
+        });
+        
+        console.log('[ProductDetail] 任务已创建:', newTask.id);
+        
+        Taro.showModal({
+          title: '任务已创建',
+          content: `${taskTypeName}已创建并分配给${defaultStaff.name}`,
+          showCancel: true,
+          cancelText: '知道了',
+          confirmText: '查看任务',
+          success: (modalRes) => {
+            if (modalRes.confirm) {
+              Taro.navigateTo({
+                url: `/pages/task-detail/index?id=${newTask.id}`
+              });
+            }
+          }
+        });
+      }
+    });
   };
 
   const handleReportAbnormal = () => {

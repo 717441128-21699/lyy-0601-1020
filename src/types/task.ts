@@ -14,6 +14,15 @@ export interface TaskOperationLog {
   remark?: string;
 }
 
+export interface TaskProductLink {
+  productId: string;
+  productName: string;
+  productImage: string;
+  currentStock: number;
+  minStock: number;
+  suggestedQuantity?: number;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -33,6 +42,7 @@ export interface Task {
   remark?: string;
   checklist?: TaskCheckItem[];
   operationLogs?: TaskOperationLog[];
+  productLink?: TaskProductLink;
 }
 
 export interface TaskCheckItem {
@@ -48,7 +58,10 @@ export interface CreateTaskParams {
   priority: TaskPriority;
   assigneeId: string;
   deadline: string;
-  checklist?: string[];
+  assignee?: string;
+  checklist?: TaskCheckItem[];
+  images?: string[];
+  productLink?: TaskProductLink;
 }
 
 export interface TaskTypeItem {

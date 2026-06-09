@@ -263,6 +263,38 @@ const TaskDetailPage: React.FC = () => {
         </View>
       </View>
 
+      {/* 关联商品 */}
+      {task.productLink && (
+        <View className={styles.sectionCard}>
+          <Text className={styles.sectionTitle}>关联商品</Text>
+          <View className={styles.productLink}>
+            <Image
+              className={styles.productLinkImage}
+              src={task.productLink.productImage}
+              mode="aspectFill"
+            />
+            <View className={styles.productLinkInfo}>
+              <Text className={styles.productLinkName}>{task.productLink.productName}</Text>
+              <View className={styles.productLinkMeta}>
+                <Text className={styles.productLinkMetaItem}>
+                  当前库存: <Text style={{ color: task.productLink.currentStock < task.productLink.minStock ? '#F53F3F' : '#00B42A' }}>
+                    {task.productLink.currentStock}
+                  </Text>
+                </Text>
+                <Text className={styles.productLinkMetaItem}>
+                  安全库存: {task.productLink.minStock}
+                </Text>
+                {task.productLink.suggestedQuantity && (
+                  <Text className={styles.productLinkMetaItem}>
+                    建议补货: {task.productLink.suggestedQuantity}
+                  </Text>
+                )}
+              </View>
+            </View>
+          </View>
+        </View>
+      )}
+
       {/* 检查清单 */}
       {checklist.length > 0 && (
         <View className={styles.sectionCard}>

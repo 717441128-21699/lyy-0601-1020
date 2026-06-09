@@ -22,12 +22,60 @@ export const taskTypes: TaskTypeItem[] = [
     bgColor: '#F3E8FF'
   },
   {
+    key: 'restock',
+    name: '补货任务',
+    color: '#FF7D00',
+    bgColor: '#FFF1E8'
+  },
+  {
     key: 'other',
     name: '其他任务',
     color: '#86909C',
     bgColor: '#F2F3F5'
   }
 ];
+
+export const taskCheckTemplates: Record<string, TaskCheckItem[]> = {
+  display_inspection: [
+    { id: 'tpl_d1', content: '商品陈列是否整齐美观', checked: false },
+    { id: 'tpl_d2', content: '价格标签是否正确对应', checked: false },
+    { id: 'tpl_d3', content: '促销标识是否清晰可见', checked: false },
+    { id: 'tpl_d4', content: '货架是否清洁无灰尘', checked: false },
+    { id: 'tpl_d5', content: '商品是否在保质期内', checked: false },
+    { id: 'tpl_d6', content: '缺货商品是否及时补充', checked: false },
+    { id: 'tpl_d7', content: '堆头陈列是否符合标准', checked: false },
+    { id: 'tpl_d8', content: '灯光照明是否正常', checked: false }
+  ],
+  hygiene_check: [
+    { id: 'tpl_h1', content: '收银台台面是否清洁', checked: false },
+    { id: 'tpl_h2', content: '货架层板是否无灰尘', checked: false },
+    { id: 'tpl_h3', content: '地板是否干净无杂物', checked: false },
+    { id: 'tpl_h4', content: '卫生间是否清洁无异味', checked: false },
+    { id: 'tpl_h5', content: '垃圾桶是否及时清理', checked: false },
+    { id: 'tpl_h6', content: '食品区是否无蚊虫', checked: false },
+    { id: 'tpl_h7', content: '冷藏设备是否清洁', checked: false },
+    { id: 'tpl_h8', content: '员工个人卫生是否达标', checked: false }
+  ],
+  cashier_handover: [
+    { id: 'tpl_c1', content: '收银机是否正常运行', checked: false },
+    { id: 'tpl_c2', content: '营业款核对无误', checked: false },
+    { id: 'tpl_c3', content: '备用金清点正确', checked: false },
+    { id: 'tpl_c4', content: '购物袋是否充足', checked: false },
+    { id: 'tpl_c5', content: '小票打印纸是否充足', checked: false },
+    { id: 'tpl_c6', content: '会员卡设备是否正常', checked: false },
+    { id: 'tpl_c7', content: '扫码枪是否正常工作', checked: false },
+    { id: 'tpl_c8', content: '交接班记录是否完整', checked: false }
+  ],
+  restock: [
+    { id: 'tpl_r1', content: '确认缺货商品清单', checked: false },
+    { id: 'tpl_r2', content: '检查商品保质期', checked: false },
+    { id: 'tpl_r3', content: '按照先进先出原则补货', checked: false },
+    { id: 'tpl_r4', content: '补货后整理货架陈列', checked: false },
+    { id: 'tpl_r5', content: '核对补货数量与系统库存', checked: false },
+    { id: 'tpl_r6', content: '清理补货现场垃圾', checked: false }
+  ],
+  other: []
+};
 
 export const mockTasks: Task[] = [
   {
@@ -245,6 +293,14 @@ export const getTaskById = (id: string): Task | undefined => tasksData.find(t =>
 
 export const getTaskTypes = (): TaskTypeItem[] => taskTypes;
 
+export const getTaskCheckTemplate = (taskType: string): TaskCheckItem[] => {
+  const template = taskCheckTemplates[taskType] || taskCheckTemplates.other;
+  return template.map(item => ({
+    ...item,
+    id: `${item.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+  }));
+};
+
 export const updateTaskStatus = (taskId: string, status: Task['status']): boolean => {
   const taskIndex = tasksData.findIndex(t => t.id === taskId);
   if (taskIndex === -1) return false;
@@ -318,9 +374,10 @@ export const createTask = (params: CreateTaskParams, creatorName: string = '店�
         operatorName: creatorName,
         operatorAvatar: 'https://picsum.photos/id/64/100/100',
         status: 'pending',
-        remark: `任务已创建${params.assigneeId ? `，分配给${assigneeName}` : ''}`
+        remark: `任务已创建${params.assigneeId ? `，分配给${assigneeName}` : ''}${params.productLink ? `，关联商品：${params.productLink.productName}` : ''}`
       }
-    ]
+    ],
+    productLink: params.productLink
   };
   
   tasksData = [newTask, ...tasksData];

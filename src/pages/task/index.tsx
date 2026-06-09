@@ -56,6 +56,7 @@ const TaskPage: React.FC = () => {
       display_inspection: '📋',
       hygiene_check: '🧹',
       cashier_handover: '💵',
+      restock: '📦',
       other: '📝'
     };
     return iconMap[type] || '📋';
@@ -171,6 +172,23 @@ const TaskPage: React.FC = () => {
                   </View>
 
                   <Text className={styles.taskDesc}>{task.description}</Text>
+
+                  {task.productLink && (
+                    <View className={styles.productLink}>
+                      <Image
+                        className={styles.productLinkImage}
+                        src={task.productLink.productImage}
+                        mode="aspectFill"
+                      />
+                      <View className={styles.productLinkInfo}>
+                        <Text className={styles.productLinkName}>{task.productLink.productName}</Text>
+                        <Text className={styles.productLinkStock}>
+                          库存: {task.productLink.currentStock} / 安全: {task.productLink.minStock}
+                        </Text>
+                      </View>
+                      <View className={styles.productLinkTag}>关联商品</View>
+                    </View>
+                  )}
 
                   {task.checklist && checklistProgress !== null && (
                     <View>

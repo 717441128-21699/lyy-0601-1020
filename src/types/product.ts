@@ -57,17 +57,40 @@ export interface AbnormalReport {
   status: 'pending' | 'processing' | 'resolved';
 }
 
+export interface TransferItem {
+  productId: string;
+  productName: string;
+  productImage: string;
+  quantity: number;
+  price: number;
+}
+
 export interface TransferRecord {
   id: string;
   type: 'apply' | 'approve' | 'reject' | 'complete';
   fromStore: string;
   toStore: string;
-  productName: string;
-  quantity: number;
+  items: TransferItem[];
   applicant: string;
   approver?: string;
   applyTime: string;
+  approveTime?: string;
   completeTime?: string;
+  rejectTime?: string;
   status: 'pending' | 'approved' | 'rejected' | 'completed';
   remark?: string;
+  operationLogs?: Array<{
+    id: string;
+    action: string;
+    time: string;
+    operatorName: string;
+    remark?: string;
+  }>;
+}
+
+export interface CreateTransferParams {
+  transferType: 'in' | 'out';
+  targetStore: string;
+  products: Array<{ id: string; name: string; quantity: number; image: string; price: number }>;
+  remark: string;
 }

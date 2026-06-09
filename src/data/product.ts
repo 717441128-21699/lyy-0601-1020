@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro';
-import { Product, PriceRecord, RestockSuggestion, TransferRecord } from '../types/product';
+import { Product, PriceRecord, RestockSuggestion, TransferRecord, CreateTransferParams, TransferItem } from '../types/product';
 
 const STORAGE_KEY_TRANSFERS = 'retail_transfers';
 
@@ -23,37 +23,51 @@ const saveTransferRecordsToStorage = (records: TransferRecord[]) => {
   }
 };
 
-export interface CreateTransferParams {
-  transferType: 'in' | 'out';
-  targetStore: string;
-  products: Array<{ id: string; name: string; quantity: number; image: string }>;
-  remark: string;
-}
-
 let transferRecordsData = loadTransferRecordsFromStorage();
 
 export const refreshTransferRecords = () => {
   transferRecordsData = loadTransferRecordsFromStorage();
 };
 
+export const getTransferRecordById = (id: string): TransferRecord | undefined => {
+  return transferRecordsData.find(t => t.id === id);
+};
+
 export const createTransferRecord = (params: CreateTransferParams, applicant: string = '店长'): TransferRecord => {
   const now = new Date().toLocaleString('zh-CN');
-  const newRecords: TransferRecord[] = params.products.map((product, idx) => ({
-    id: `T${Date.now()}${idx}`,
+  
+  const items: TransferItem[] = params.products.map(product => ({
+    productId: product.id,
+    productName: product.name,
+    productImage: product.image,
+    quantity: product.quantity,
+    price: product.price || 0
+  }));
+  
+  const newRecord: TransferRecord = {
+    id: `T${Date.now()}`,
     type: 'apply',
     fromStore: params.transferType === 'out' ? '中心店' : params.targetStore,
     toStore: params.transferType === 'in' ? '中心店' : params.targetStore,
-    productName: product.name,
-    quantity: product.quantity,
+    items,
     applicant,
     applyTime: now,
     status: 'pending',
-    remark: params.remark
-  }));
+    remark: params.remark,
+    operationLogs: [
+      {
+        id: `log_${Date.now()}`,
+        action: '提交申请',
+        time: now,
+        operatorName: applicant,
+        remark: params.remark || '调拨申请'
+      }
+    ]
+  };
 
-  transferRecordsData = [...newRecords, ...transferRecordsData];
+  transferRecordsData = [newRecord, ...transferRecordsData];
   saveTransferRecordsToStorage(transferRecordsData);
-  return newRecords[0];
+  return newRecord;
 };
 
 export const mockProducts: Product[] = [
@@ -607,53 +621,83 @@ export const mockRestockSuggestions: RestockSuggestion[] = [
 
 export const mockTransferRecords: TransferRecord[] = [
   {
-    id: '1',
+    id: 'T20260610001',
     type: 'apply',
     fromStore: '中心店',
     toStore: '花园路店',
-    productName: '农夫山泉550ml',
-    quantity: 20,
+    items: [
+      { productId: '1', productName: '农夫山泉550ml', productImage: 'https://picsum.photos/id/292/200/200', quantity: 20, price: 2.00 },
+      { productId: '4', productName: '可口可乐330ml', productImage: 'https://picsum.photos/id/431/200/200', quantity: 15, price: 3.00 }
+    ],
     applicant: '张三',
     applyTime: '2026-06-10 09:15:00',
-    status: 'pending'
+    status: 'pending',
+    remark: '夏季促销备货',
+    operationLogs: [
+      { id: '1', action: '提交申请', time: '2026-06-10 09:15:00', operatorName: '张三', remark: '夏季促销备货，申请调拨饮料' }
+    ]
   },
   {
-    id: '2',
+    id: 'T20260609002',
     type: 'approve',
     fromStore: '中心店',
     toStore: '建设路店',
-    productName: '可口可乐330ml',
-    quantity: 30,
+    items: [
+      { productId: '4', productName: '可口可乐330ml', productImage: 'https://picsum.photos/id/431/200/200', quantity: 30, price: 3.00 },
+      { productId: '5', productName: '旺仔牛奶125ml', productImage: 'https://picsum.photos/id/570/200/200', quantity: 20, price: 3.50 },
+      { productId: '7', productName: '统一冰红茶500ml', productImage: 'https://picsum.photos/id/625/200/200', quantity: 25, price: 3.50 }
+    ],
     applicant: '李四',
     approver: '王经理',
     applyTime: '2026-06-09 14:30:00',
-    status: 'approved'
+    approveTime: '2026-06-09 16:00:00',
+    status: 'approved',
+    remark: '新店开业备货',
+    operationLogs: [
+      { id: '1', action: '提交申请', time: '2026-06-09 14:30:00', operatorName: '李四', remark: '新店开业备货' },
+      { id: '2', action: '审批通过', time: '2026-06-09 16:00:00', operatorName: '王经理', remark: '同意调拨，请尽快安排配送' }
+    ]
   },
   {
-    id: '3',
+    id: 'T20260608003',
     type: 'complete',
     fromStore: '人民路店',
     toStore: '中心店',
-    productName: '乐事薯片原味',
-    quantity: 15,
+    items: [
+      { productId: '3', productName: '乐事薯片原味', productImage: 'https://picsum.photos/id/401/200/200', quantity: 15, price: 8.90 },
+      { productId: '6', productName: '奥利奥夹心饼干', productImage: 'https://picsum.photos/id/580/200/200', quantity: 10, price: 12.90 }
+    ],
     applicant: '王五',
     approver: '赵经理',
     applyTime: '2026-06-08 10:00:00',
+    approveTime: '2026-06-08 11:30:00',
     completeTime: '2026-06-09 16:30:00',
-    status: 'completed'
+    status: 'completed',
+    remark: '补货调剂',
+    operationLogs: [
+      { id: '1', action: '提交申请', time: '2026-06-08 10:00:00', operatorName: '王五', remark: '零食区缺货，申请调剂' },
+      { id: '2', action: '审批通过', time: '2026-06-08 11:30:00', operatorName: '赵经理', remark: '同意调拨' },
+      { id: '3', action: '调拨完成', time: '2026-06-09 16:30:00', operatorName: '王五', remark: '商品已验收入库' }
+    ]
   },
   {
-    id: '4',
+    id: 'T20260607004',
     type: 'reject',
     fromStore: '中心店',
     toStore: '解放路店',
-    productName: '康师傅红烧牛肉面',
-    quantity: 25,
+    items: [
+      { productId: '2', productName: '康师傅红烧牛肉面', productImage: 'https://picsum.photos/id/312/200/200', quantity: 25, price: 5.50 }
+    ],
     applicant: '赵六',
     approver: '钱经理',
     applyTime: '2026-06-07 11:20:00',
+    rejectTime: '2026-06-07 14:00:00',
     status: 'rejected',
-    remark: '本店库存也不足，无法调拨'
+    remark: '本店库存也不足，无法调拨',
+    operationLogs: [
+      { id: '1', action: '提交申请', time: '2026-06-07 11:20:00', operatorName: '赵六', remark: '方便食品缺货' },
+      { id: '2', action: '审批驳回', time: '2026-06-07 14:00:00', operatorName: '钱经理', remark: '本店库存也不足，无法调拨' }
+    ]
   }
 ];
 

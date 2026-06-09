@@ -112,7 +112,8 @@ const TransferPage: React.FC = () => {
         id: p.id,
         name: p.name,
         quantity: p.quantity,
-        image: p.image
+        image: p.image,
+        price: p.price
       })),
       remark
     });
@@ -132,9 +133,11 @@ const TransferPage: React.FC = () => {
     });
   };
 
-  const handleViewDetail = (record: any) => {
+  const handleViewDetail = (record: TransferRecord) => {
     console.log('[Transfer] 查看调拨详情:', record.id);
-    Taro.showToast({ title: '功能开发中', icon: 'none' });
+    Taro.navigateTo({
+      url: `/pages/transfer-detail/index?id=${record.id}`
+    });
   };
 
   return (
@@ -207,19 +210,24 @@ const TransferPage: React.FC = () => {
                   <Text className={styles.productName}>{product.name}</Text>
                   <Text className={styles.productMeta}>库存: {product.stock} 单价: ¥{product.price}</Text>
                 </View>
-                <View className={styles.quantityControl}>
-                  <View
-                    className={classnames(styles.qtyBtn, product.quantity <= 1 && styles.disabled)}
-                    onClick={() => handleQuantityChange(index, -1)}
-                  >
-                    -
+                <View className={styles.productActions}>
+                  <View className={styles.quantityControl}>
+                    <View
+                      className={classnames(styles.qtyBtn, product.quantity <= 1 && styles.disabled)}
+                      onClick={() => handleQuantityChange(index, -1)}
+                    >
+                      -
+                    </View>
+                    <Text className={styles.qtyValue}>{product.quantity}</Text>
+                    <View
+                      className={classnames(styles.qtyBtn, product.quantity >= 100 && styles.disabled)}
+                      onClick={() => handleQuantityChange(index, 1)}
+                    >
+                      +
+                    </View>
                   </View>
-                  <Text className={styles.qtyValue}>{product.quantity}</Text>
-                  <View
-                    className={classnames(styles.qtyBtn, product.quantity >= 100 && styles.disabled)}
-                    onClick={() => handleQuantityChange(index, 1)}
-                  >
-                    +
+                  <View className={styles.deleteBtn} onClick={() => handleRemoveProduct(index)}>
+                    删除
                   </View>
                 </View>
               </View>
@@ -296,16 +304,33 @@ const TransferPage: React.FC = () => {
                   <Text>{record.applyTime}</Text>
                 </View>
                 <View className={styles.recordMeta}>
-                  <Text>商品: {record.productName}</Text>
-                  <Text>数量: {record.quantity}</Text>
+                  <Text>商品数: {record.items?.length || 1} 种</Text>
+                  <Text>总数: {record.items?.reduce((sum, item) => sum + item.quantity, 0) || 0} 件</Text>
                 </View>
                 <View className={styles.recordProducts}>
-                  <Image
-                    className={styles.recordProductImg}
-                    src={getProducts().find(p => p.name === record.productName)?.image || 'https://picsum.photos/200/200'}
-                    mode="aspectFill"
-                  />
+                  {(record.items?.slice(0, 4).map((item, idx) => (
+                    <Image
+                      key={idx}
+                      className={styles.recordProductImg}
+                      src={item.productImage || 'https://picsum.photos/200/200'}
+                      mode="aspectFill"
+                    />
+                  ))}
+                  {(record.items?.length || 0) > 4 && (
+                    <View className={styles.recordMore}>
+                      +{(record.items?.length || 0) - 4}
+                    </View>
+                  )}
                 </View>
+                {record.items?.[0] && (
+                  <View className={styles.recordFirstProduct}>
+                    <Text className={styles.recordFirstProductName}>{record.items[0].productName}</Text>
+                    <Text className={styles.recordFirstProductQty}>×{record.items[0].quantity}</Text>
+                  </View>
+                )}
+                {(record.items?.length || 0) > 1 && (
+                  <Text className={styles.recordMoreText}>等{record.items.length - 1}件商品</Text>
+                )}
               </View>
             ))
           )}
