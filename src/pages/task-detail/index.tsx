@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Image } from '@tarojs/components';
 import Taro, { useRouter, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getTaskById, getTaskTypes, updateTaskStatus, updateTaskChecklist, addTaskOperationLog } from '@/data/task';
+import { getTaskById, getTaskTypes, updateTaskStatus, updateTaskChecklist, addTaskOperationLog, updateTaskImages } from '@/data/task';
 import { getStaffById } from '@/data/staff';
 import { getStatusText, getStatusColor, getPriorityText, getPriorityColor } from '@/utils';
 import classnames from 'classnames';
@@ -141,12 +141,19 @@ const TaskDetailPage: React.FC = () => {
   };
 
   const handleAddPhoto = () => {
+    if (currentStatus === 'completed') {
+      Taro.showToast({ title: '任务已完成，无法上传', icon: 'none' });
+      return;
+    }
+    
     Taro.chooseImage({
-      count: 9,
+      count: 9 - images.length,
       success: (res) => {
         console.log('[TaskDetail] 添加照片:', res.tempFilePaths);
         const newImages = [...images, ...res.tempFilePaths];
         setImages(newImages);
+        
+        updateTaskImages(taskId, newImages);
         
         const newLog: TaskOperationLog = {
           id: Date.now().toString(),

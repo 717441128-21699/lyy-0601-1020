@@ -54,10 +54,15 @@ const StaffDetailPage: React.FC = () => {
 
   const getTodayAttendance = () => {
     const todayRecord = attendanceRecords.find(r => r.date === '2026-06-10');
+    if (staff.status === 'off_duty') return '今日休息';
+    if (staff.status === 'leave') return '今日请假';
+    if (staff.status === 'absent') return '今日缺勤';
     if (todayRecord) {
+      if (todayRecord.status === 'leave') return '今日请假';
+      if (todayRecord.status === 'absent') return '今日缺勤';
       return `${todayRecord.checkIn || '--:--'} / ${todayRecord.checkOut || '--:--'}`;
     }
-    return staff.status === 'on_duty' ? `${staff.checkInTime || '--:--'} / ${staff.checkOutTime || '--:--'}` : '无';
+    return staff.checkInTime ? `${staff.checkInTime} / ${staff.checkOutTime}` : '--:-- / --:--';
   };
 
   const getMonthlyAttendance = () => {

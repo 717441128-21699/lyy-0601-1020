@@ -22,6 +22,22 @@ const TransferPage: React.FC = () => {
   useDidShow(() => {
     refreshTransferRecords();
     setTransferList(getTransferRecords());
+    
+    try {
+      const selectedProducts = Taro.getStorageSync('selected_transfer_products');
+      if (selectedProducts && Array.isArray(selectedProducts) && selectedProducts.length > 0) {
+        setProducts(prev => {
+          const existingIds = prev.map(p => p.id);
+          const newProducts = selectedProducts.filter(p => !existingIds.includes(p.id));
+          const productsWithQty = newProducts.map(p => ({ ...p, quantity: 1 }));
+          return [...prev, ...productsWithQty];
+        });
+        Taro.removeStorageSync('selected_transfer_products');
+        Taro.showToast({ title: `已添加${selectedProducts.length}个商品`, icon: 'success' });
+      }
+    } catch (e) {
+      console.log('[Transfer] 读取选中商品失败', e);
+    }
   });
 
   const stores = [

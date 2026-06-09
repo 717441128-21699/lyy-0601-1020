@@ -1,5 +1,6 @@
 import { Task, TaskTypeItem, TaskOperationLog, TaskCheckItem, CreateTaskParams } from '../types/task';
 import Taro from '@tarojs/taro';
+import { getStaffById } from './staff';
 
 export const taskTypes: TaskTypeItem[] = [
   {
@@ -286,8 +287,8 @@ export const createTask = (params: CreateTaskParams, creatorName: string = '店�
   const taskTypeInfo = taskTypes.find(t => t.key === params.type);
   const now = new Date().toLocaleString('zh-CN');
   
-  const assigneeInfo = params.assigneeId ? tasksData.find(t => t.assigneeId === params.assigneeId) : null;
-  const assigneeName = assigneeInfo?.assignee || '待分配';
+  const assigneeStaff = params.assigneeId ? getStaffById(params.assigneeId) : null;
+  const assigneeName = assigneeStaff?.name || params.assignee || '待分配';
   
   const newTask: Task = {
     id: Date.now().toString(),
@@ -303,9 +304,10 @@ export const createTask = (params: CreateTaskParams, creatorName: string = '店�
     creatorId: '1',
     createdAt: now,
     deadline: params.deadline,
-    checklist: params.checklist?.map((content, index) => ({
-      id: `check_${Date.now()}_${index}`,
-      content,
+    images: params.images || [],
+    checklist: params.checklist?.map((item, index) => ({
+      id: item.id || `check_${Date.now()}_${index}`,
+      content: item.content,
       checked: false
     })),
     operationLogs: [
@@ -324,6 +326,18 @@ export const createTask = (params: CreateTaskParams, creatorName: string = '店�
   tasksData = [newTask, ...tasksData];
   saveTasksToStorage(tasksData);
   return newTask;
+};
+
+export const updateTaskImages = (taskId: string, images: string[]): boolean => {
+  const taskIndex = tasksData.findIndex(t => t.id === taskId);
+  if (taskIndex === -1) return false;
+  
+  tasksData[taskIndex] = {
+    ...tasksData[taskIndex],
+    images
+  };
+  saveTasksToStorage(tasksData);
+  return true;
 };
 
 export const refreshTasks = () => {

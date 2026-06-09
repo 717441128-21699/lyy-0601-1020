@@ -657,8 +657,27 @@ export const mockTransferRecords: TransferRecord[] = [
   }
 ];
 
-export const getProducts = (): Product[] => mockProducts;
-export const getProductById = (id: string): Product | undefined => mockProducts.find(p => p.id === id);
+export const calculateStockStatus = (stock: number, minStock: number): Product['status'] => {
+  if (stock <= 0) return 'out_of_stock';
+  if (stock < minStock) return 'low_stock';
+  return 'normal';
+};
+
+export const getProducts = (): Product[] => {
+  return mockProducts.map(p => ({
+    ...p,
+    status: calculateStockStatus(p.stock, p.minStock)
+  }));
+};
+
+export const getProductById = (id: string): Product | undefined => {
+  const product = mockProducts.find(p => p.id === id);
+  if (!product) return undefined;
+  return {
+    ...product,
+    status: calculateStockStatus(product.stock, product.minStock)
+  };
+};
 export const getPriceRecords = (productId?: string): PriceRecord[] => {
   if (productId) {
     return mockPriceRecords.filter(r => r.productId === productId);

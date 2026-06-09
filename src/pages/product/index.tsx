@@ -1,19 +1,30 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Button, Image, Input } from '@tarojs/components';
-import Taro, { usePullDownRefresh } from '@tarojs/taro';
+import Taro, { usePullDownRefresh, useRouter, useDidShow } from '@tarojs/taro';
 import styles from './index.module.scss';
-import { getProducts, getRestockSuggestions } from '@/data/product';
+import { getProducts, getRestockSuggestions, calculateStockStatus } from '@/data/product';
 import { formatMoney, getStatusText, getStatusColor, getPriorityText, getPriorityColor } from '@/utils';
 import { Product, RestockSuggestion } from '@/types/product';
 import EmptyState from '@/components/EmptyState';
 import classnames from 'classnames';
 
 const ProductPage: React.FC = () => {
+  const router = useRouter();
+  const selectMode = router.params.selectMode === '1';
+
   const [activeShelf, setActiveShelf] = useState('all');
   const [activeFilter, setActiveFilter] = useState('all');
-  const [products] = useState<Product[]>(getProducts());
+  const [products, setProducts] = useState<Product[]>(getProducts());
   const [restockSuggestions] = useState<RestockSuggestion[]>(getRestockSuggestions());
   const [searchText, setSearchText] = useState('');
+  const [selectedProducts, setSelectedProducts] = useState<Product[]>([]);
+
+  useDidShow(() => {
+    setProducts(getProducts());
+    if (selectMode) {
+      setSelectedProducts([]);
+    }
+  });
 
   usePullDownRefresh(() => {
     setTimeout(() => {
@@ -53,10 +64,36 @@ const ProductPage: React.FC = () => {
   };
 
   const handleProductClick = (product: Product) => {
-    console.log('[Product] 点击商品:', product.id);
-    Taro.navigateTo({
-      url: `/pages/product-detail/index?id=${product.id}`
-    });
+    if (selectMode) {
+      const isSelected = selectedProducts.some(p => p.id === product.id);
+      if (isSelected) {
+        setSelectedProducts(prev => prev.filter(p => p.id !== product.id));
+      } else {
+        if (product.status === 'out_of_stock') {
+          Taro.showToast({ title: '该商品已缺货', icon: 'none' });
+          return;
+        }
+        setSelectedProducts(prev => [...prev, product]);
+      }
+    } else {
+      console.log('[Product] 点击商品:', product.id);
+      Taro.navigateTo({
+        url: `/pages/product-detail/index?id=${product.id}`
+      });
+    }
+  };
+
+  const handleConfirmSelect = () => {
+    if (selectedProducts.length === 0) {
+      Taro.showToast({ title: '请选择商品', icon: 'none' });
+      return;
+    }
+    Taro.setStorageSync('selected_transfer_products', selectedProducts);
+    Taro.navigateBack();
+  };
+
+  const isProductSelected = (productId: string) => {
+    return selectedProducts.some(p => p.id === productId);
   };
 
   const handleReportAbnormal = () => {
@@ -133,15 +170,30 @@ const ProductPage: React.FC = () => {
         </View>
       </View>
 
+      {/* 选择模式标题栏 */}
+      {selectMode && (
+        <View className={styles.selectHeader}>
+          <Text className={styles.selectTitle}>选择商品</Text>
+          <Text className={styles.selectCount}>已选 {selectedProducts.length} 个</Text>
+        </View>
+      )}
+
       {/* 商品列表 */}
       {filteredProducts.length > 0 ? (
         <View className={styles.productList}>
           {filteredProducts.map(product => (
             <View
               key={product.id}
-              className={styles.productCard}
+              className={classnames(styles.productCard, selectMode && isProductSelected(product.id) && styles.selected)}
               onClick={() => handleProductClick(product)}
             >
+              {selectMode && (
+                <View
+                  className={classnames(styles.selectCheckbox, isProductSelected(product.id) && styles.checked)}
+                >
+                  {isProductSelected(product.id) && <Text className={styles.selectCheck}>✓</Text>}
+                </View>
+              )}
               <Image
                 className={styles.productImage}
                 src={product.image}
@@ -194,8 +246,18 @@ const ProductPage: React.FC = () => {
         />
       )}
 
+      {/* 选择模式确认按钮 */}
+      {selectMode && selectedProducts.length > 0 && (
+        <View className={styles.selectConfirmBar}>
+          <Text className={styles.selectConfirmText}>已选择 {selectedProducts.length} 个商品</Text>
+          <View className={styles.selectConfirmBtn} onClick={handleConfirmSelect}>
+            确认选择
+          </View>
+        </View>
+      )}
+
       {/* 补货建议 */}
-      {restockSuggestions.length > 0 && (
+      {!selectMode && restockSuggestions.length > 0 && (
         <View className={styles.restockSection}>
           <View className={styles.sectionHeader}>
             <Text className={styles.sectionTitle}>智能补货建议</Text>
